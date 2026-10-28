@@ -4,27 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Clash of Pixels: Royale Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Lilita+One&family=Roboto:wght@400;700&display=swap');
-
-        :root {
-            --bg-color: #3da548;
-            --ui-bg: #2c3e50;
-            --card-bg: #ecf0f1;
-            --elixir-color: #e056fd;
-            --gold-color: #f1c40f;
-        }
+        @import url('https://fonts.googleapis.com/css2?family=Lilita+One&family=Roboto:wght@400;700;900&display=swap');
 
         body {
             margin: 0;
             padding: 0;
             overflow: hidden;
-            background-color: #1a1a1a;
+            background-color: #070913;
             font-family: 'Roboto', sans-serif;
             touch-action: none;
             user-select: none;
             -webkit-user-select: none;
         }
+
+        .lilita { font-family: 'Lilita One', cursive; }
 
         #game-container {
             position: relative;
@@ -33,1128 +28,2437 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            background: #222;
+            background: radial-gradient(circle at center, #111827 0%, #030712 100%);
         }
 
         canvas {
-            background-color: var(--bg-color);
-            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            box-shadow: 0 0 60px rgba(0,0,0,0.9);
             max-width: 100%;
             max-height: 100%;
-        }
-
-        /* UI Layer */
-        #ui-layer {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-
-        /* Top Bar */
-        #top-bar {
-            display: flex;
-            justify-content: space-between;
-            padding: 10px 20px;
-            color: white;
-            text-shadow: 1px 1px 2px black;
-            font-family: 'Lilita One', cursive;
-            font-size: 1.2rem;
-            pointer-events: auto;
-            background: linear-gradient(to bottom, rgba(0,0,0,0.6), transparent);
-        }
-
-        .time-box {
-            background: rgba(0,0,0,0.4);
-            padding: 5px 15px;
-            border-radius: 20px;
-            border: 2px solid rgba(255,255,255,0.2);
-            min-width: 60px;
-            text-align: center;
-        }
-
-        /* Bottom Dock */
-        #bottom-dock {
-            height: 200px;
-            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-end;
-            pointer-events: auto;
-            padding-bottom: 10px;
-        }
-
-        #elixir-bar-container {
-            width: 90%;
-            max-width: 500px;
-            height: 25px;
-            background: #333;
+            display: block;
             border-radius: 12px;
-            margin: 0 auto 10px auto;
-            border: 2px solid #fff;
-            position: relative;
-            overflow: hidden;
+            touch-action: none;
+            cursor: crosshair;
+        }
+        button { -webkit-tap-highlight-color: transparent; }
+        button:focus-visible, input:focus-visible {
+            outline: 3px solid #7dd3fc;
+            outline-offset: 3px;
+        }
+        button:disabled { cursor: not-allowed; filter: grayscale(.35); opacity: .58; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
         }
 
-        #elixir-fill {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, #d980fa, #be2edd);
-            transition: width 0.1s linear;
-        }
-
-        #elixir-text {
-            position: absolute;
-            width: 100%;
-            text-align: center;
-            top: 3px;
-            color: white;
-            font-weight: bold;
-            font-size: 14px;
-            text-shadow: 1px 1px 1px black;
-            line-height: 18px;
-        }
-
-        #cards-container {
-            display: flex;
-            justify-content: center;
-            gap: 8px;
-            padding-bottom: 10px;
-            align-items: flex-end;
-        }
-
-        .card {
-            width: 65px;
-            height: 85px;
-            background: var(--card-bg);
-            border-radius: 6px;
-            border: 3px solid #7f8c8d;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            position: relative;
-            cursor: pointer;
-            transition: transform 0.1s;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.5);
-        }
-
-        .card.epic { border-color: #9b59b6; background: #f3e5f5; }
-        .card.rare { border-color: #f39c12; background: #fff3e0; }
-        .card.common { border-color: #3498db; background: #e3f2fd; }
-        .card.legendary { border-color: #00cec9; background: linear-gradient(135deg, #e0f7fa, #80deea); box-shadow: 0 0 10px #00cec9; }
-
-        .card.selected {
-            transform: translateY(-20px) scale(1.1);
-            border-color: #e056fd !important;
-            box-shadow: 0 0 20px #e056fd;
-            z-index: 10;
-        }
-
-        .card.disabled {
-            filter: grayscale(0.8) brightness(0.7);
-        }
-
-        .card-cost {
-            position: absolute;
-            top: -6px;
-            left: -6px;
-            width: 22px;
-            height: 22px;
-            background: #be2edd;
-            border: 2px solid white;
-            border-radius: 50%;
-            color: white;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-weight: bold;
-            font-size: 12px;
-            z-index: 2;
-        }
-
-        .card-img {
-            font-size: 30px;
-            margin-top: 12px;
-        }
-
-        .card-name {
-            font-size: 9px;
-            font-weight: bold;
-            margin-top: 4px;
-            color: #333;
-            text-align: center;
-            line-height: 10px;
-            padding: 0 2px;
-            width: 100%;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .next-card-slot {
-            width: 45px;
-            height: 60px;
-            background: #bdc3c7;
-            border-radius: 5px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            margin-left: 10px;
-            opacity: 0.8;
-            border: 2px solid #7f8c8d;
-        }
-
-        /* Screens & Menus */
         .screen {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: #2c3e50;
+            background: radial-gradient(circle at top, #1e293b 0%, #090d16 100%);
             display: flex;
             flex-direction: column;
             align-items: center;
             color: white;
             z-index: 100;
-            pointer-events: auto;
             overflow-y: auto;
+            box-sizing: border-box;
+            padding: 20px;
         }
 
         .hidden { display: none !important; }
 
-        .screen-header {
-            padding: 20px;
-            text-align: center;
-            background: rgba(0,0,0,0.2);
-            width: 100%;
-            box-sizing: border-box;
-        }
-
-        h1 {
+        /* UI Buttons */
+        .btn-royale {
+            background: linear-gradient(to bottom, #fbbf24 0%, #d97706 100%);
+            border: 3px solid #78350f;
+            box-shadow: 0 6px 0 #451a0a, 0 10px 15px rgba(0,0,0,0.5);
+            color: #291004;
             font-family: 'Lilita One', cursive;
-            font-size: 2.5rem;
-            color: #f1c40f;
-            text-shadow: 3px 3px 0 #c0392b;
-            margin: 0;
+            transition: all 0.05s ease;
+            text-shadow: 1px 1px 0px rgba(255,255,255,0.4);
+        }
+        .btn-royale:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #451a0a, 0 5px 8px rgba(0,0,0,0.4);
         }
 
-        .stats-bar {
-            display: flex;
-            gap: 20px;
-            justify-content: center;
-            margin-top: 10px;
-            font-size: 1.2rem;
-            font-weight: bold;
-        }
-
-        .stat-item {
-            background: rgba(0,0,0,0.3);
-            padding: 5px 15px;
-            border-radius: 15px;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
-
-        .menu-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 15px;
-            padding: 20px;
-            width: 100%;
-            max-width: 400px;
-            box-sizing: border-box;
-        }
-
-        .menu-btn {
-            background: #34495e;
-            border: none;
-            border-radius: 10px;
-            padding: 20px;
+        .btn-blue {
+            background: linear-gradient(to bottom, #38bdf8 0%, #0284c7 100%);
+            border: 3px solid #0369a1;
+            box-shadow: 0 6px 0 #075985, 0 10px 15px rgba(0,0,0,0.4);
             color: white;
             font-family: 'Lilita One', cursive;
-            font-size: 1.2rem;
-            cursor: pointer;
-            box-shadow: 0 4px 0 #2c3e50;
-            transition: 0.2s;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.6);
+        }
+        .btn-blue:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #075985;
         }
 
-        .menu-btn:active { transform: translateY(4px); box-shadow: none; }
-        .menu-btn.primary { background: #f1c40f; color: #333; box-shadow: 0 4px 0 #d35400; }
-        .menu-btn.shop-btn { background: #9b59b6; box-shadow: 0 4px 0 #8e44ad; }
-
-        /* Shop Styles */
-        #shop-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-            gap: 10px;
-            padding: 20px;
-            width: 100%;
-            max-width: 600px;
-            box-sizing: border-box;
+        .btn-purple {
+            background: linear-gradient(to bottom, #c084fc 0%, #9333ea 100%);
+            border: 3px solid #7e22ce;
+            box-shadow: 0 6px 0 #581c87, 0 10px 15px rgba(0,0,0,0.4);
+            color: white;
+            font-family: 'Lilita One', cursive;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.6);
         }
-
-        .shop-item {
-            background: rgba(255,255,255,0.1);
-            border-radius: 8px;
-            padding: 10px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
+        .btn-purple:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #581c87;
+        }
+        .btn-royale, .btn-blue, .btn-purple {
             position: relative;
+            overflow: hidden;
+            transition: transform .12s ease, filter .12s ease, box-shadow .12s ease;
         }
+        .btn-royale:hover, .btn-blue:hover, .btn-purple:hover {
+            filter: brightness(1.07);
+            transform: translateY(-1px);
+        }
+        .btn-royale:active, .btn-blue:active, .btn-purple:active { transform: translateY(3px) scale(.99); }
+        .btn-royale.battle-cta { animation: battle-breathe 3s ease-in-out infinite; }
+        @keyframes battle-breathe {
+            0%, 100% { box-shadow: 0 6px 0 #451a0a, 0 8px 16px rgba(0,0,0,.38); }
+            50% { box-shadow: 0 6px 0 #451a0a, 0 8px 22px rgba(245,158,11,.22); }
+        }
+        .screen { background-image: linear-gradient(135deg, rgba(255,255,255,.018) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.018) 50%, rgba(255,255,255,.018) 75%, transparent 75%), radial-gradient(circle at top, #1e293b 0%, #090d16 100%); background-size: 24px 24px, cover; }
+        .menu-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; margin-top:8px; }
+        .ai-select { appearance:none; background:#0f172a; color:#e2e8f0; border:1px solid rgba(125,211,252,.45); border-radius:8px; padding:5px 24px 5px 9px; font:700 10px Roboto,sans-serif; letter-spacing:.06em; cursor:pointer; outline:none; }
+        .ai-select:focus { border-color:#facc15; }
+        .practice-link { color:#a5f3fc; background:rgba(8,47,73,.55); border:1px solid rgba(56,189,248,.3); border-radius:8px; padding:5px 9px; font:700 10px Roboto,sans-serif; letter-spacing:.04em; transition:background .15s,border-color .15s; }
+        .practice-link:hover { background:rgba(8,145,178,.28); border-color:rgba(125,211,252,.7); }
 
-        .shop-item.locked { filter: grayscale(1); opacity: 0.7; }
-        .shop-item.owned { border: 2px solid #2ecc71; background: rgba(46, 204, 113, 0.2); }
-
-        .shop-price-btn {
-            margin-top: 5px;
-            background: #f1c40f;
-            color: black;
-            border: none;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-weight: bold;
-            font-size: 12px;
+        .card-ui {
+            width: 74px;
+            height: 100px;
+            border-radius: 12px;
+            border: 3px solid #475569;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
             cursor: pointer;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.6);
+            transition: transform 0.12s, box-shadow 0.12s;
+            background: #1e293b;
         }
-        
-        .shop-price-btn:disabled { background: #7f8c8d; color: #ccc; }
+        .card-ui.common { background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%); border-color: #0284c7; color: #0c4a6e; }
+        .card-ui.rare { background: linear-gradient(180deg, #ffedd5 0%, #fed7aa 100%); border-color: #ea580c; color: #7c2d12; }
+        .card-ui.epic { background: linear-gradient(180deg, #f3e8ff 0%, #e9d5ff 100%); border-color: #9333ea; color: #581c87; }
+        .card-ui.legendary { background: linear-gradient(135deg, #a5f3fc 0%, #fbcfe8 100%); border-color: #06b6d4; box-shadow: 0 0 18px rgba(6,182,212,0.9); color: #164e63; }
 
-        #message-area {
+        .card-ui { will-change: transform; }
+        .card-ui:hover:not(.disabled) { transform: translateY(-5px) rotate(-1deg); box-shadow: 0 11px 20px rgba(0,0,0,.42); }
+        .card-ui.selected {
+            transform: translateY(-20px) scale(1.08);
+            border-color: #fde047 !important;
+            box-shadow: 0 0 0 2px rgba(253,224,71,.25), 0 0 22px rgba(250,204,21,.42), 0 10px 18px rgba(0,0,0,.45);
+            z-index: 20;
+        }
+        .card-ui.disabled { filter: grayscale(0.75) brightness(0.63); }
+        .card-ui .card-cost { transition: transform .15s ease; }
+        .card-ui.selected .card-cost { transform: scale(1.08); }
+
+        .card-cost {
             position: absolute;
-            top: 20%;
+            top: -8px;
+            left: -8px;
+            width: 28px;
+            height: 28px;
+            background: radial-gradient(circle, #c084fc 0%, #7e22ce 100%);
+            border: 2px solid white;
+            border-radius: 50%;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 900;
+            font-size: 14px;
+            font-family: 'Lilita One', cursive;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+            z-index: 3;
+        }
+
+        #notification-banner {
+            position: absolute;
+            top: 15%;
             width: 100%;
             text-align: center;
             font-family: 'Lilita One', cursive;
-            font-size: 2rem;
-            color: white;
-            text-shadow: 2px 2px 0 #000, 0 0 10px #e056fd;
+            font-size: 2.2rem;
+            color: #fde047;
+            text-shadow: 3px 3px 0 #000, 0 0 20px #eab308;
             pointer-events: none;
             opacity: 0;
-            transition: opacity 0.5s;
-            z-index: 50;
+            transition: opacity 0.3s ease;
+            z-index: 200;
         }
 
-        /* Arena Badge */
-        #arena-display {
-            margin-top: 10px;
-            font-size: 1rem;
-            color: #bdc3c7;
+        #emote-wheel {
+            position: absolute;
+            bottom: 220px;
+            right: 20px;
+            background: rgba(15, 23, 42, 0.95);
+            border: 3px solid #38bdf8;
+            border-radius: 16px;
+            padding: 10px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            z-index: 150;
         }
+        .emote-btn {
+            font-size: 32px;
+            background: #1e293b;
+            border: 2px solid #64748b;
+            border-radius: 10px;
+            padding: 8px;
+            cursor: pointer;
+        }
+        .emote-btn:active { transform: scale(0.9); }
 
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
     </style>
 </head>
 <body>
 
 <div id="game-container">
-    <canvas id="gameCanvas"></canvas>
+    <canvas id="gameCanvas" width="480" height="840"></canvas>
 
-    <div id="ui-layer" class="hidden">
-        <div id="top-bar">
-            <div id="enemy-name">🔴 Trainer Cheddar</div>
-            <div class="time-box"><span id="timer">03:00</span></div>
-            <div id="player-name">🔵 You</div>
+    <!-- In-Game UI -->
+    <div id="ui-layer" class="hidden absolute top-0 left-0 w-full h-full pointer-events-none flex flex-col justify-between">
+        <div class="flex justify-between items-center p-3 text-white lilita text-xl bg-gradient-to-b from-black/80 to-transparent pointer-events-auto">
+            <div class="flex items-center gap-2 bg-slate-900/90 px-3 py-1 rounded-full border border-sky-500/40">
+                <span class="text-red-400">🔴</span>
+                <span id="enemy-name" class="text-sm md:text-base">Opponent</span>
+            </div>
+            
+            <div class="bg-black/80 px-4 py-1 rounded-2xl border border-yellow-500/50 text-center min-w-[80px]">
+                <span id="timer" class="text-yellow-400 tracking-wider">03:00</span>
+            </div>
+
+            <div class="flex items-center gap-2 bg-slate-900/90 px-3 py-1 rounded-full border border-sky-500/40">
+                <span id="player-name" class="text-sm md:text-base">You</span>
+                <span class="text-blue-400">🔵</span>
+            </div>
         </div>
 
-        <div id="message-area"></div>
+        <div id="notification-banner">SUDDEN DEATH! 2X ELIXIR!</div>
 
-        <div id="bottom-dock">
-            <div id="elixir-bar-container">
-                <div id="elixir-fill"></div>
-                <div id="elixir-text">5</div>
+        <button onclick="toggleEmoteWheel()" class="absolute bottom-[220px] right-4 bg-sky-600 hover:bg-sky-500 text-white p-3 rounded-full shadow-xl border-2 border-white pointer-events-auto lilita text-xl flex items-center justify-center w-12 h-12">
+            💬
+        </button>
+
+        <div id="emote-wheel" class="hidden pointer-events-auto">
+            <button class="emote-btn" onclick="sendEmote('👑')">👑</button>
+            <button class="emote-btn" onclick="sendEmote('😂')">😂</button>
+            <button class="emote-btn" onclick="sendEmote('👍')">👍</button>
+            <button class="emote-btn" onclick="sendEmote('🔥')">🔥</button>
+            <button class="emote-btn" onclick="sendEmote('⚡')">⚡</button>
+            <button class="emote-btn" onclick="sendEmote('💩')">💩</button>
+        </div>
+
+        <div class="bg-gradient-to-t from-black/95 via-black/70 to-transparent pt-4 pb-3 px-4 flex flex-col items-center pointer-events-auto">
+            <div class="w-full max-w-[420px] h-6 bg-slate-950 rounded-full border-2 border-purple-500/80 relative overflow-hidden mb-2 shadow-inner">
+                <div id="elixir-fill" class="h-full bg-gradient-to-r from-purple-600 via-fuchsia-500 to-pink-500 w-0 transition-all duration-75"></div>
+                <div id="elixir-text" class="absolute inset-0 text-center text-white font-black text-xs leading-5 tracking-widest drop-shadow">5 / 10</div>
             </div>
-            <div id="cards-container"></div>
+            
+            <div id="cards-container" class="flex justify-center items-end gap-2.5"></div>
         </div>
     </div>
 
-    <!-- Main Menu -->
-    <div id="menu-screen" class="screen">
-        <div class="screen-header">
-            <h1>CLASH OF PIXELS</h1>
-            <div id="arena-display">Arena 1: Training Camp</div>
-            <div class="stats-bar">
-                <div class="stat-item" style="color: #f1c40f;">💰 <span id="menu-gold">0</span></div>
-                <div class="stat-item" style="color: #3498db;">🏆 <span id="menu-trophies">0</span></div>
+    <!-- MAIN MENU SCREEN -->
+    <div id="menu-screen" class="screen justify-between py-6">
+        <div class="text-center w-full max-w-md">
+            <div class="flex justify-between items-center mb-2 px-2">
+                <div class="bg-slate-900/90 border border-yellow-500/50 px-3 py-1 rounded-full flex items-center gap-1.5">
+                    <span class="text-yellow-400 text-sm">💰</span>
+                    <span id="menu-gold" class="lilita text-yellow-300 text-sm">0</span>
+                </div>
+                <div class="bg-slate-900/90 border border-purple-500/50 px-3 py-1 rounded-full flex items-center gap-1.5">
+                    <span class="text-purple-400 text-sm">👑</span>
+                    <span id="menu-crowns" class="lilita text-purple-300 text-sm">0</span>
+                </div>
+                <div class="bg-slate-900/90 border border-sky-500/50 px-3 py-1 rounded-full flex items-center gap-1.5">
+                    <span class="text-sky-400 text-sm">🏆</span>
+                    <span id="menu-trophies" class="lilita text-sky-300 text-sm">0</span>
+                </div>
+            </div>
+
+            <h1 class="lilita text-4xl md:text-5xl text-yellow-400 drop-shadow-[0_4px_0_#92400e]">CLASH OF PIXELS</h1>
+            <h2 class="text-sky-300 lilita text-sm tracking-wider mt-1" id="menu-arena-title">Arena 1: Training Camp</h2>
+            <div class="menu-tools">
+                <label for="ai-difficulty" class="text-[10px] lilita text-slate-400 uppercase tracking-wider">opponent</label>
+                <select id="ai-difficulty" class="ai-select" onchange="setAIDifficulty(this.value)" aria-label="opponent difficulty">
+                    <option value="rookie">CASUAL</option>
+                    <option value="standard">STANDARD</option>
+                    <option value="veteran">VETERAN</option>
+                </select>
+                <button class="practice-link" onclick="startPracticeGame()" title="practice without changing trophies">🎯 PRACTICE</button>
             </div>
         </div>
 
-        <div class="menu-grid">
-            <button class="menu-btn primary" onclick="startGame()">
-                <span style="font-size: 40px;">⚔️</span>
-                BATTLE
+        <!-- Chest Slots Row -->
+        <div class="w-full max-w-md my-2 bg-slate-900/60 p-3 rounded-2xl border border-white/10">
+            <div class="text-xs lilita text-slate-300 mb-2 uppercase tracking-wider text-center">Chest Slots</div>
+            <div id="chest-slots-grid" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <div class="w-full max-w-sm flex flex-col gap-2.5">
+            <button class="btn-royale battle-cta py-3.5 rounded-2xl text-2xl tracking-wide" onclick="startSoloGame()">
+                ⚔️ BATTLE
             </button>
-            <button class="menu-btn shop-btn" onclick="openShop()">
-                <span style="font-size: 40px;">🛒</span>
-                SHOP
-            </button>
+            <div class="grid grid-cols-2 gap-2">
+                <button class="btn-purple py-2.5 rounded-xl text-sm flex items-center justify-center gap-1" onclick="openTournamentModal()">
+                    <span>🏆</span> TOURNAMENTS
+                </button>
+                <button class="btn-blue py-2.5 rounded-xl text-sm flex items-center justify-center gap-1" onclick="openMultiplayerModal()">
+                    <span>🌐</span> 2P ONLINE
+                </button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <button class="btn-blue py-2.5 rounded-xl text-sm flex items-center justify-center gap-1" onclick="openDeckBuilder()">
+                    <span>🛡️</span> DECK
+                </button>
+                <button class="btn-blue py-2.5 rounded-xl text-sm flex items-center justify-center gap-1" onclick="openShop()">
+                    <span>🛒</span> SHOP
+                </button>
+                <button class="btn-blue py-2.5 rounded-xl text-sm flex items-center justify-center gap-1" onclick="openPassModal()">
+                    <span>📜</span> PASS
+                </button>
+            </div>
         </div>
         
-        <div style="padding: 20px; text-align: center; color: #95a5a6; font-size: 0.9rem;">
-            Tip: Flying units (🦇) cannot be hit by ground-only troops (⚔️)!
-        </div>
+        <div class="text-slate-500 text-[11px]">Clash of Pixels Royale v6.0 • made for the arena</div>
     </div>
 
-    <!-- Shop Screen -->
-    <div id="shop-screen" class="screen hidden">
-        <div class="screen-header">
-            <h1>CARDS SHOP</h1>
-            <div class="stats-bar">
-                <div class="stat-item" style="color: #f1c40f;">💰 <span id="shop-gold">0</span></div>
+    <!-- TOURNAMENTS MODAL -->
+    <div id="tourny-screen" class="screen hidden py-6">
+        <div class="w-full max-w-md flex justify-between items-center mb-4">
+            <h2 class="lilita text-3xl text-yellow-400">TOURNAMENTS</h2>
+            <button class="btn-blue px-4 py-2 rounded-xl text-sm" onclick="closeTournamentModal()">Back</button>
+        </div>
+
+        <div class="w-full max-w-md flex-1 overflow-y-auto space-y-4">
+            <div class="bg-slate-800/90 p-4 rounded-2xl border-2 border-yellow-500/50 flex flex-col gap-2">
+                <div class="flex justify-between items-center">
+                    <span class="lilita text-xl text-yellow-300">👑 KING's CUP</span>
+                    <span class="text-xs text-sky-400 font-bold">4 Wins Max</span>
+                </div>
+                <p class="text-xs text-slate-300">Battle AI opponents with increasing difficulty! Win up to 4 matches to claim the Grand Chest!</p>
+                <div class="flex justify-between items-center mt-2">
+                    <div class="text-xs text-yellow-400 font-bold" id="tourny-progress">Current Progress: 0 / 4 Wins</div>
+                    <button id="tourny-play-button" class="btn-royale px-4 py-2 rounded-xl text-sm" onclick="enterTournamentMatch()">PLAY MATCH</button>
+                </div>
             </div>
-            <button onclick="closeShop()" style="margin-top:10px; background:none; border:1px solid #fff; color:fff; padding: 5px 10px; border-radius:5px; cursor:pointer;">Back to Menu</button>
-        </div>
-        <div id="shop-grid">
-            <!-- Items injected here -->
+
+            <div class="bg-slate-800/80 p-4 rounded-2xl border border-white/10 flex flex-col gap-2">
+                <div class="lilita text-lg text-purple-400">⚡ Sudden Death Challenge</div>
+                <p class="text-xs text-slate-300">Double elixir mode from start to finish! High rewards for victor!</p>
+                <button class="btn-purple px-4 py-2 rounded-xl text-sm mt-1" onclick="startSuddenDeathChallenge()">START CHALLENGE</button>
+            </div>
         </div>
     </div>
 
-    <!-- Game Over Screen -->
-    <div id="end-screen" class="screen hidden" style="background: rgba(0,0,0,0.85);">
-        <h1 id="end-title" style="margin-top: 100px;">GAME OVER</h1>
-        <p id="end-reason" style="margin-bottom: 20px; font-size: 1.4rem; text-align: center;">...</p>
-        <div id="rewards-box" style="background: #f1c40f; color: #333; padding: 15px; border-radius: 10px; margin-bottom: 30px; font-weight: bold;">
-            +50 Gold | +30 Trophies
+    <!-- CHEST OPEN MODAL -->
+    <div id="chest-modal" class="screen hidden justify-center items-center bg-black/95">
+        <div class="text-center w-full max-w-sm p-6 bg-slate-900 border-2 border-yellow-400 rounded-3xl shadow-2xl flex flex-col items-center">
+            <div id="chest-modal-icon" class="text-7xl mb-4 animate-bounce">🎁</div>
+            <h2 id="chest-modal-title" class="lilita text-3xl text-yellow-400 mb-2">GOLDEN CHEST</h2>
+            <div id="chest-modal-rewards" class="space-y-3 w-full my-4"></div>
+            <button class="btn-royale w-full py-3 rounded-xl text-lg" onclick="closeChestModal()">COLLECT REWARDS</button>
         </div>
-        <button class="menu-btn primary" onclick="returnToMenu()">Return to Menu</button>
+    </div>
+
+    <!-- MULTIPLAYER MODAL -->
+    <div id="mp-screen" class="screen hidden py-8 justify-center items-center">
+        <div class="bg-slate-900 border-2 border-sky-500 rounded-2xl p-6 w-full max-w-md shadow-2xl text-center">
+            <h2 class="lilita text-3xl text-yellow-400 mb-2">MULTIPLAYER LOBBY</h2>
+            <p class="text-xs text-slate-300 mb-6">Play online with another player in real-time!</p>
+
+            <div class="space-y-4 mb-6">
+                <button class="btn-royale w-full py-3 rounded-xl text-xl" onclick="startQuickMatch()">⚡ QUICK MATCHMAKING</button>
+                <div class="text-slate-400 text-xs font-bold my-2">- OR -</div>
+                <div class="flex gap-2">
+                    <input id="room-code-input" type="text" placeholder="ROOM CODE" class="bg-slate-800 border border-sky-400 text-center font-bold uppercase rounded-xl px-4 py-2 text-white w-full">
+                    <button class="btn-blue px-4 rounded-xl text-sm" onclick="joinRoomByCode()">JOIN</button>
+                </div>
+            </div>
+
+            <div id="mp-status" class="text-xs text-yellow-300 mb-4 min-h-[20px]"></div>
+
+            <button class="btn-blue py-2 px-6 rounded-xl text-sm" onclick="closeMultiplayerModal()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- ROYALE PASS MODAL -->
+    <div id="pass-screen" class="screen hidden py-6">
+        <div class="w-full max-w-md flex justify-between items-center mb-4">
+            <h2 class="lilita text-3xl text-yellow-400">ROYALE PASS</h2>
+            <button class="btn-blue px-4 py-2 rounded-xl text-sm" onclick="closePassModal()">Back</button>
+        </div>
+
+        <div class="w-full max-w-md bg-slate-800 p-4 rounded-2xl border border-white/10 mb-4">
+            <div class="flex justify-between items-center mb-2">
+                <span class="lilita text-sky-400 text-sm">SEASON 1: PIXEL KNIGHTS</span>
+                <span class="text-xs text-purple-300 font-bold" id="pass-crowns">👑 0 Crowns</span>
+            </div>
+            <div class="w-full bg-slate-900 h-4 rounded-full overflow-hidden border border-white/20">
+                <div id="pass-progress" class="bg-gradient-to-r from-yellow-400 to-amber-500 h-full w-0"></div>
+            </div>
+        </div>
+
+        <div class="w-full max-w-md flex-1 overflow-y-auto space-y-3" id="pass-rewards-list"></div>
+    </div>
+
+    <!-- DECK BUILDER SCREEN -->
+    <div id="deck-screen" class="screen hidden py-6">
+        <div class="w-full max-w-md flex justify-between items-center mb-4">
+            <h2 class="lilita text-3xl text-yellow-400">BATTLE DECK</h2>
+            <button class="btn-blue px-4 py-2 rounded-xl text-sm" onclick="closeDeckBuilder()">Back</button>
+        </div>
+        <p class="text-slate-300 text-xs mb-3 text-center">Tap active card, then collection card to swap. Collect card duplicates to upgrade!</p>
+        
+        <div class="bg-slate-800/80 p-3 rounded-2xl border border-white/10 mb-4 w-full max-w-md">
+            <div class="text-xs lilita text-yellow-400 mb-2 uppercase tracking-wider">Active Deck (8 Cards)</div>
+            <div id="active-deck-grid" class="grid grid-cols-4 gap-2.5 justify-items-center"></div>
+        </div>
+
+        <div class="w-full max-w-md flex-1 overflow-y-auto bg-slate-900/60 p-3 rounded-2xl border border-white/10">
+            <div class="text-xs lilita text-sky-400 mb-2 uppercase tracking-wider">Card Collection & Upgrades</div>
+            <div id="collection-grid" class="grid grid-cols-3 gap-3 justify-items-center"></div>
+        </div>
+    </div>
+
+    <!-- SHOP SCREEN -->
+    <div id="shop-screen" class="screen hidden py-6">
+        <div class="w-full max-w-md flex justify-between items-center mb-4">
+            <h2 class="lilita text-3xl text-yellow-400">CARD SHOP</h2>
+            <button class="btn-blue px-4 py-2 rounded-xl text-sm" onclick="closeShop()">Back</button>
+        </div>
+        <div class="flex gap-3 mb-4">
+            <div class="bg-slate-800 px-4 py-2 rounded-xl border border-yellow-500/40 text-sm lilita flex items-center gap-2">
+                💰 Gold: <span id="shop-gold" class="text-yellow-400 text-base">0</span>
+            </div>
+        </div>
+
+        <div class="w-full max-w-md flex-1 overflow-y-auto space-y-4">
+            <div class="bg-gradient-to-r from-purple-900 to-indigo-900 p-4 rounded-2xl border-2 border-purple-500 flex items-center justify-between shadow-xl">
+                <div>
+                    <div class="lilita text-lg text-yellow-300">🎁 Free Daily Chest</div>
+                    <div class="text-xs text-purple-200 mt-1">Claim free gold & cards!</div>
+                </div>
+                <button id="daily-chest-button" class="btn-royale px-5 py-2.5 rounded-xl text-sm" onclick="claimDailyChest()">CLAIM</button>
+            </div>
+
+            <div class="text-xs lilita text-sky-400 uppercase tracking-wider mt-2">Daily Offers</div>
+            <div id="shop-cards-grid" class="grid grid-cols-2 gap-3"></div>
+        </div>
+    </div>
+
+    <!-- GAME OVER SCREEN -->
+    <div id="end-screen" class="screen hidden justify-center items-center bg-black/90 py-10">
+        <div class="text-center w-full max-w-md px-4">
+            <h1 id="end-title" class="lilita text-5xl mb-2 text-yellow-400 drop-shadow-[0_5px_0_#000]">VICTORY!</h1>
+            <p id="end-reason" class="text-slate-300 text-base mb-6">You destroyed the enemy King Tower!</p>
+            
+            <div class="bg-gradient-to-b from-slate-800 to-slate-900 p-5 rounded-2xl border-2 border-yellow-500/50 mb-3 shadow-2xl">
+                <div class="lilita text-yellow-400 text-lg mb-3">MATCH REWARDS</div>
+                <div id="rewards-box" class="flex flex-col gap-2 text-lg font-bold text-white"></div>
+            </div>
+            <div id="match-stats" class="w-full bg-slate-900/80 border border-white/10 rounded-xl px-4 py-3 mb-5 text-xs text-slate-300 grid grid-cols-2 gap-2 text-left"></div>
+
+            <button class="btn-royale w-full py-4 rounded-2xl text-2xl" onclick="returnToMenu()">RETURN TO MENU</button>
+        </div>
     </div>
 </div>
 
-<script>
-    // --- CONFIGURATION ---
-    const CANVAS_WIDTH = 480;
-    const CANVAS_HEIGHT = 800;
-    const FPS = 60;
+<!-- Firebase SDK Imports -->
+<script type="module">
+// Firebase is loaded only when a valid online configuration exists.
+// This keeps the local single-player game playable without a network connection.
+let initializeApp, getAuth, signInAnonymously, signInWithCustomToken;
+let getFirestore, doc, setDoc, getDoc, onSnapshot, updateDoc, collection;
 
-    // --- ASSETS / DATA ---
-    const ARENAS = [
-        { name: "Training Camp", trophies: 0, color: "#3da548", river: "#4da6ff" },
-        { name: "Bone Pit", trophies: 100, color: "#e67e22", river: "#d35400" },
-        { name: "Barbarian Bowl", trophies: 300, color: "#95a5a6", river: "#7f8c8d" },
-        { name: "P.E.K.K.A's Playhouse", trophies: 600, color: "#8e44ad", river: "#c0392b" },
-        { name: "Electro Valley", trophies: 1000, color: "#2c3e50", river: "#00cec9" }
+// Sound Synth Engine
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioContext = null;
+let audioEnabled = false;
+
+const SoundManager = {
+    init: function() {
+        if (audioContext || !AudioCtx) return;
+        try {
+            audioContext = new AudioCtx();
+            audioEnabled = true;
+            if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+        } catch (e) {
+            audioEnabled = false;
+        }
+    },
+    playTone: function(freq, type, duration, vol = 0.1, slideTo = null) {
+        if (!audioEnabled || !audioContext) return;
+        try {
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioContext.currentTime);
+            if (slideTo) {
+                osc.frequency.exponentialRampToValueAtTime(slideTo, audioContext.currentTime + duration);
+            }
+            gain.gain.setValueAtTime(vol, audioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+            osc.start();
+            osc.stop(audioContext.currentTime + duration);
+        } catch(e) {}
+    },
+    playNoise: function(duration, vol = 0.1) {
+        if (!audioEnabled || !audioContext) return;
+        try {
+            const bufferSize = audioContext.sampleRate * duration;
+            const buffer = audioContext.createBuffer(1, bufferSize, audioContext.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+            const noise = audioContext.createBufferSource();
+            noise.buffer = buffer;
+            const gain = audioContext.createGain();
+            gain.gain.setValueAtTime(vol, audioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+            noise.connect(gain);
+            gain.connect(audioContext.destination);
+            noise.start();
+        } catch(e) {}
+    },
+    spawn: () => SoundManager.playTone(450, 'square', 0.12, 0.08, 650),
+    attack: () => SoundManager.playTone(160, 'sawtooth', 0.1, 0.06, 90),
+    hit: () => SoundManager.playNoise(0.08, 0.08),
+    click: () => SoundManager.playTone(800, 'sine', 0.04, 0.05),
+    spell: () => SoundManager.playTone(300, 'sine', 0.3, 0.1, 900),
+    win: () => {
+        setTimeout(() => SoundManager.playTone(523.25, 'square', 0.2, 0.1), 0);
+        setTimeout(() => SoundManager.playTone(659.25, 'square', 0.2, 0.1), 200);
+        setTimeout(() => SoundManager.playTone(783.99, 'square', 0.4, 0.12), 400);
+    },
+    lose: () => SoundManager.playTone(300, 'sawtooth', 0.4, 0.1, 120)
+};
+
+// Config & Database
+const CANVAS_WIDTH = 480;
+const CANVAS_HEIGHT = 840;
+const SAVE_KEY = 'clash_of_pixels_ultimate_v5';
+
+const ARENAS = [
+    { name: "Training Camp", trophies: 0, color: "#1e3a1e", river: "#38bdf8", border: "#142814" },
+    { name: "Goblin Stadium", trophies: 150, color: "#14532d", river: "#0284c7", border: "#0b2e18" },
+    { name: "Bone Pit", trophies: 400, color: "#7c2d12", river: "#9a3412", border: "#451a0a" },
+    { name: "Barbarian Bowl", trophies: 800, color: "#334155", river: "#1e293b", border: "#0f172a" },
+    { name: "Legendary Arena", trophies: 1400, color: "#581c87", river: "#06b6d4", border: "#3b0764" }
+];
+
+const CARDS = {
+    KNIGHT:    { id: 'knight', name: 'Knight', rarity: 'common', cost: 3, icon: '⚔️', type: 'unit', hp: 950, dmg: 110, speed: 1.0, range: 35, count: 1, target: 'ground', trait: 'ground', price: 60, color: '#38bdf8' },
+    ARCHER:    { id: 'archer', name: 'Archers', rarity: 'common', cost: 3, icon: '🏹', type: 'unit', hp: 240, dmg: 75, speed: 1.1, range: 170, count: 2, target: 'all', trait: 'ground', price: 60, color: '#f43f5e' },
+    GOBLINS:   { id: 'goblins', name: 'Goblins', rarity: 'common', cost: 2, icon: '👺', type: 'unit', hp: 140, dmg: 85, speed: 2.1, range: 35, count: 3, target: 'ground', trait: 'ground', price: 50, color: '#22c55e' },
+    SKELETONS: { id: 'skeletons', name: 'Skeletons', rarity: 'common', cost: 1, icon: '💀', type: 'unit', hp: 60, dmg: 60, speed: 1.6, range: 35, count: 4, target: 'ground', trait: 'ground', price: 40, color: '#e2e8f0' },
+    MINIONS:   { id: 'minions', name: 'Minions', rarity: 'common', cost: 3, icon: '🦇', type: 'unit', hp: 170, dmg: 75, speed: 1.9, range: 70, count: 3, target: 'all', trait: 'air', price: 80, color: '#3b82f6' },
+    
+    GIANT:     { id: 'giant', name: 'Giant', rarity: 'rare', cost: 5, icon: '🦍', type: 'unit', hp: 2700, dmg: 170, speed: 0.7, range: 45, count: 1, target: 'building', trait: 'ground', price: 150, color: '#d97706' },
+    MUSKETEER: { id: 'musketeer', name: 'Musketeer', rarity: 'rare', cost: 4, icon: '👒', type: 'unit', hp: 580, dmg: 150, speed: 1.0, range: 190, count: 1, target: 'all', trait: 'ground', price: 150, color: '#ec4899' },
+    MINIPEKKA: { id: 'minipekka', name: 'Mini P.E.K.K.A', rarity: 'rare', cost: 4, icon: '🤖', type: 'unit', hp: 950, dmg: 480, speed: 1.7, range: 35, count: 1, target: 'ground', trait: 'ground', price: 180, color: '#06b6d4' },
+    VALKYRIE:  { id: 'valkyrie', name: 'Valkyrie', rarity: 'rare', cost: 4, icon: '🪓', type: 'unit', hp: 1400, dmg: 170, speed: 1.0, range: 55, count: 1, target: 'ground', trait: 'ground', splash: true, price: 180, color: '#f97316' },
+    HOGRIDER:  { id: 'hogrider', name: 'Hog Rider', rarity: 'rare', cost: 4, icon: '🐗', type: 'unit', hp: 1150, dmg: 210, speed: 2.3, range: 45, count: 1, target: 'building', trait: 'ground', price: 200, color: '#b45309' },
+    FIREBALL:  { id: 'fireball', name: 'Fireball', rarity: 'rare', cost: 4, icon: '☄️', type: 'spell', dmg: 480, radius: 90, price: 150, effect: 'damage' },
+    ZAP:       { id: 'zap', name: 'Zap', rarity: 'common', cost: 2, icon: '⚡', type: 'spell', dmg: 190, radius: 74, price: 70, effect: 'zap', duration: 0.65 },
+    RAGE:      { id: 'rage', name: 'Rage', rarity: 'epic', cost: 2, icon: '💢', type: 'spell', radius: 105, price: 280, effect: 'rage', duration: 5 },
+
+    PRINCE:    { id: 'prince', name: 'Prince', rarity: 'epic', cost: 5, icon: '🤴', type: 'unit', hp: 1300, dmg: 290, speed: 1.2, range: 45, count: 1, target: 'ground', trait: 'ground', charge: true, price: 350, color: '#eab308' },
+    BABYDRAGON:{ id: 'babydragon', name: 'Baby Dragon', rarity: 'epic', cost: 4, icon: '🐲', type: 'unit', hp: 1050, dmg: 130, speed: 1.4, range: 110, count: 1, target: 'all', trait: 'air', splash: true, price: 350, color: '#10b981' },
+    SKARMY:    { id: 'skarmy', name: 'Skarmy', rarity: 'epic', cost: 3, icon: '☠️', type: 'unit', hp: 60, dmg: 60, speed: 1.6, range: 35, count: 12, target: 'ground', trait: 'ground', price: 300, color: '#94a3b8' },
+    FREEZE:    { id: 'freeze', name: 'Freeze', rarity: 'epic', cost: 4, icon: '❄️', type: 'spell', radius: 110, price: 350, effect: 'freeze', duration: 3.5 },
+    PEKKA:     { id: 'pekka', name: 'P.E.K.K.A', rarity: 'epic', cost: 7, icon: '👹', type: 'unit', hp: 3600, dmg: 720, speed: 0.6, range: 45, count: 1, target: 'ground', trait: 'ground', price: 500, color: '#8b5cf6' },
+    
+    WIZARD:    { id: 'wizard', name: 'Wizard', rarity: 'legendary', cost: 5, icon: '🧙‍♂️', type: 'legendary', hp: 640, dmg: 220, speed: 1.0, range: 170, count: 1, target: 'all', trait: 'ground', splash: true, price: 700, color: '#a855f7' },
+    SPARKY:    { id: 'sparky', name: 'Sparky', rarity: 'legendary', cost: 6, icon: '⚡', type: 'legendary', hp: 1200, dmg: 1100, speed: 0.7, range: 130, count: 1, target: 'ground', trait: 'ground', splash: true, price: 800, color: '#facc15' }
+};
+
+let playerData = {
+    gold: 500,
+    trophies: 0,
+    crowns: 0,
+    tournyWins: 0,
+    unlocked: ['knight', 'archer', 'giant', 'fireball', 'skeletons', 'goblins', 'musketeer', 'minipekka'],
+    deck: ['knight', 'archer', 'giant', 'fireball', 'skeletons', 'goblins', 'musketeer', 'minipekka'],
+    levels: { knight: 1, archer: 1, giant: 1, fireball: 1, skeletons: 1, goblins: 1, musketeer: 1, minipekka: 1 },
+    cardsCount: { knight: 5, archer: 5, giant: 2, fireball: 2, skeletons: 5, goblins: 5, musketeer: 2, minipekka: 2 },
+    passClaimed: [],
+    lastDailyClaim: null,
+    aiDifficulty: 'standard',
+    chests: [
+        { type: 'gold', openTime: 0, icon: '👑' },
+        { type: 'silver', openTime: 0, icon: '📦' },
+        null, null
+    ]
+};
+
+// Application State
+let canvas, ctx;
+let gameState = 'menu';
+let isMultiplayer = false;
+let mpRole = 'host';
+let currentRoomId = null;
+let gameTime = 180;
+let lastTime = 0;
+let entities = [], projectiles = [], particles = [], floatTexts = [];
+let spellEffects = [], combatEffects = [];
+let cameraShake = 0;
+let animationClock = 0;
+let matchStats = { cardsPlayed: 0, unitsDeployed: 0, spellsCast: 0, towersTaken: 0 };
+let selectedDeckSwapIndex = null;
+let challengeMode = false;
+let matchMode = 'ladder';
+let isSuddenDeath = false;
+let roomUnsubscribe = null;
+let processedRemoteActions = new Set();
+let notificationTimer = null;
+let toastTimer = null;
+
+let player = { elixir: 5, hand: [], next: null, deck: [], cycleIndex: 5 };
+let enemy = { elixir: 5, cycle: 0, deck: [], hand: [], next: null, cycleIndex: 5, thinkTimer: 1.2, observedCards: [] };
+let selectedCardIdx = -1;
+let currentArena = ARENAS[0];
+let isOvertime = false;
+let activeEmotes = [];
+
+// Firebase Setup
+let app, db, auth, currentUser;
+const appId = typeof __app_id !== 'undefined' ? __app_id : 'clash-pixels-v5';
+let firebaseConfig = null;
+try {
+    if (typeof __firebase_config !== 'undefined') {
+        firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+    }
+} catch (e) {
+    console.error('Invalid Firebase configuration:', e);
+}
+
+async function initFirebase() {
+    if (!firebaseConfig) return;
+    try {
+        const [appSdk, authSdk, storeSdk] = await Promise.all([
+            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+        ]);
+        initializeApp = appSdk.initializeApp;
+        getAuth = authSdk.getAuth;
+        signInAnonymously = authSdk.signInAnonymously;
+        signInWithCustomToken = authSdk.signInWithCustomToken;
+        getFirestore = storeSdk.getFirestore;
+        doc = storeSdk.doc; setDoc = storeSdk.setDoc; getDoc = storeSdk.getDoc;
+        onSnapshot = storeSdk.onSnapshot; updateDoc = storeSdk.updateDoc; collection = storeSdk.collection;
+        app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            const userCred = await signInWithCustomToken(auth, __initial_auth_token);
+            currentUser = userCred.user;
+        } else {
+            const userCred = await signInAnonymously(auth);
+            currentUser = userCred.user;
+        }
+    } catch (e) {
+        db = null;
+        auth = null;
+        currentUser = null;
+        console.error('Firebase initialization/authentication failed:', e);
+    }
+}
+
+window.onload = async () => {
+    loadGameData();
+    canvas = document.getElementById('gameCanvas');
+    ctx = canvas.getContext('2d');
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.preventDefault();
+        SoundManager.init();
+        handleCanvasInput(e.clientX, e.clientY);
+    });
+
+    document.addEventListener('click', () => SoundManager.init());
+    updateMenuUI();
+    await initFirebase();
+    requestAnimationFrame(loop);
+};
+
+function resizeCanvas() {
+    const scale = Math.min(window.innerWidth / CANVAS_WIDTH, window.innerHeight / CANVAS_HEIGHT);
+    const displayWidth = Math.floor(CANVAS_WIDTH * scale);
+    const displayHeight = Math.floor(CANVAS_HEIGHT * scale);
+    canvas.style.width = displayWidth + 'px';
+    canvas.style.height = displayHeight + 'px';
+    canvas.width = CANVAS_WIDTH;
+    canvas.height = CANVAS_HEIGHT;
+    const uiLayer = document.getElementById('ui-layer');
+    if (uiLayer) {
+        uiLayer.style.width = displayWidth + 'px';
+        uiLayer.style.height = displayHeight + 'px';
+        uiLayer.style.left = '50%';
+        uiLayer.style.top = '50%';
+        uiLayer.style.transform = 'translate(-50%, -50%)';
+    }
+}
+
+// Data Persistence
+function saveGameData() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(playerData)); } catch(e) {}
+}
+function loadGameData() {
+    try {
+        const saved = localStorage.getItem(SAVE_KEY);
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            playerData = {
+                ...playerData,
+                ...parsed,
+                levels: { ...playerData.levels, ...(parsed.levels || {}) },
+                cardsCount: { ...playerData.cardsCount, ...(parsed.cardsCount || {}) },
+                passClaimed: Array.isArray(parsed.passClaimed) ? parsed.passClaimed : [],
+                unlocked: Array.isArray(parsed.unlocked) ? parsed.unlocked : playerData.unlocked,
+                deck: Array.isArray(parsed.deck) ? parsed.deck : playerData.deck,
+                chests: Array.isArray(parsed.chests) ? parsed.chests.slice(0, 4) : playerData.chests
+            };
+        }
+    } catch (e) {
+        console.warn('Saved game data could not be loaded. Starting with a clean save.', e);
+    }
+
+    const validIds = new Set(Object.values(CARDS).map(card => card.id));
+    playerData.unlocked = [...new Set(playerData.unlocked.filter(id => validIds.has(id)))];
+    if (!playerData.unlocked.length) playerData.unlocked = ['knight', 'archer', 'giant', 'fireball', 'skeletons', 'goblins', 'musketeer', 'minipekka'];
+    playerData.deck = [...new Set(playerData.deck.filter(id => validIds.has(id) && playerData.unlocked.includes(id)))];
+    for (const id of playerData.unlocked) {
+        if (playerData.deck.length >= 8) break;
+        if (!playerData.deck.includes(id)) playerData.deck.push(id);
+    }
+    // A malformed old save should never leave the match with an empty NEXT card.
+    if (playerData.deck.length < 8) {
+        for (const card of Object.values(CARDS)) {
+            if (playerData.deck.length >= 8) break;
+            if (!playerData.deck.includes(card.id)) {
+                playerData.deck.push(card.id);
+                if (!playerData.unlocked.includes(card.id)) playerData.unlocked.push(card.id);
+            }
+        }
+    }
+    playerData.deck = playerData.deck.slice(0, 8);
+    playerData.passClaimed = [...new Set(playerData.passClaimed.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 3))];
+    for (const card of Object.values(CARDS)) {
+        const id = card.id;
+        playerData.levels[id] = Math.max(1, Math.floor(Number(playerData.levels[id]) || 1));
+        playerData.cardsCount[id] = Math.max(0, Math.floor(Number(playerData.cardsCount[id]) || 0));
+    }
+    playerData.aiDifficulty = ['rookie', 'standard', 'veteran'].includes(playerData.aiDifficulty) ? playerData.aiDifficulty : 'standard';
+    const aiSelect = document.getElementById('ai-difficulty');
+    if (aiSelect) aiSelect.value = playerData.aiDifficulty;
+    playerData.gold = Math.max(0, Math.floor(Number(playerData.gold) || 0));
+    playerData.trophies = Math.max(0, Math.floor(Number(playerData.trophies) || 0));
+    playerData.crowns = Math.max(0, Math.floor(Number(playerData.crowns) || 0));
+    playerData.tournyWins = Math.max(0, Math.min(4, Math.floor(Number(playerData.tournyWins) || 0)));
+    playerData.chests = Array.from({ length: 4 }, (_, i) => {
+        const chest = playerData.chests[i];
+        if (!chest || !['gold', 'silver'].includes(chest.type)) return null;
+        return { type: chest.type, icon: chest.type === 'gold' ? '👑' : '📦' };
+    });
+}
+
+window.setAIDifficulty = function(level) {
+    if (!['rookie', 'standard', 'veteran'].includes(level)) level = 'standard';
+    playerData.aiDifficulty = level;
+    saveGameData();
+    const label = level === 'rookie' ? 'casual' : level === 'veteran' ? 'veteran' : 'standard';
+    showNotification(`Opponent set to ${label}.`);
+};
+
+function effectiveAIDifficulty() {
+    const tiers = ['rookie', 'standard', 'veteran'];
+    let level = Math.max(0, tiers.indexOf(playerData.aiDifficulty));
+    if (matchMode === 'tournament') level = Math.max(level, Math.min(2, playerData.tournyWins));
+    if (matchMode === 'challenge') level = Math.min(2, level + 1);
+    return tiers[level];
+}
+
+function dateKey(date = new Date()) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function stopRoomListener() {
+    if (typeof roomUnsubscribe === 'function') roomUnsubscribe();
+    roomUnsubscribe = null;
+    currentRoomId = null;
+    processedRemoteActions.clear();
+}
+
+// Game Loop
+function loop(timestamp) {
+    const dt = Math.min((timestamp - lastTime) / 1000, 0.1);
+    lastTime = timestamp;
+
+    if (gameState === 'game') {
+        updateGame(dt);
+        drawGame();
+    }
+    requestAnimationFrame(loop);
+}
+
+// Navigation & Match Setup
+window.startSoloGame = function() {
+    stopRoomListener();
+    isMultiplayer = false;
+    challengeMode = false;
+    matchMode = 'ladder';
+    initBattleSession();
+}
+
+window.startPracticeGame = function() {
+    stopRoomListener();
+    isMultiplayer = false;
+    challengeMode = false;
+    matchMode = 'practice';
+    initBattleSession();
+    showNotification('PRACTICE MODE');
+};
+
+window.openTournamentModal = function() {
+    SoundManager.click();
+    document.getElementById('menu-screen').classList.add('hidden');
+    document.getElementById('tourny-screen').classList.remove('hidden');
+    updateTournamentUI();
+}
+
+window.closeTournamentModal = function() {
+    SoundManager.click();
+    document.getElementById('tourny-screen').classList.add('hidden');
+    document.getElementById('menu-screen').classList.remove('hidden');
+}
+
+window.enterTournamentMatch = function() {
+    SoundManager.click();
+    if (playerData.tournyWins >= 4) {
+        playerData.gold += 500;
+        const chestAdded = addChestToSlot('gold');
+        playerData.tournyWins = 0;
+        saveGameData();
+        updateTournamentUI();
+        updateMenuUI();
+        document.getElementById('tourny-progress').innerText = chestAdded
+            ? 'Grand Chest claimed! +500 Gold and a Gold Chest.'
+            : 'Grand Chest claimed! +500 Gold. Chest slots were full.';
+        return;
+    }
+    closeTournamentModal();
+    stopRoomListener();
+    isMultiplayer = false;
+    challengeMode = false;
+    matchMode = 'tournament';
+    initBattleSession();
+}
+
+window.startSuddenDeathChallenge = function() {
+    SoundManager.click();
+    closeTournamentModal();
+    stopRoomListener();
+    isMultiplayer = false;
+    challengeMode = true;
+    matchMode = 'challenge';
+    initBattleSession();
+}
+
+window.openMultiplayerModal = function() {
+    SoundManager.click();
+    document.getElementById('menu-screen').classList.add('hidden');
+    document.getElementById('mp-screen').classList.remove('hidden');
+    document.getElementById('mp-status').innerText = '';
+}
+
+window.closeMultiplayerModal = function() {
+    SoundManager.click();
+    if (gameState !== 'game') {
+        stopRoomListener();
+        isMultiplayer = false;
+    }
+    document.getElementById('mp-screen').classList.add('hidden');
+    document.getElementById('menu-screen').classList.remove('hidden');
+}
+
+function makeRoomCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code.toLowerCase();
+}
+
+window.startQuickMatch = async function() {
+    if (!currentUser || !db) {
+        document.getElementById('mp-status').innerText = 'Online play needs Firebase configuration. Solo mode still works.';
+        return;
+    }
+    document.getElementById('mp-status').innerText = 'Creating room...';
+    stopRoomListener();
+    isMultiplayer = true;
+    mpRole = 'host';
+    matchMode = 'multiplayer';
+
+    try {
+        let roomRef;
+        let created = false;
+        for (let attempt = 0; attempt < 4 && !created; attempt++) {
+            currentRoomId = makeRoomCode();
+            roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
+            const existing = await getDoc(roomRef);
+            if (!existing.exists()) {
+                await setDoc(roomRef, { host: currentUser.uid, guest: null, status: 'waiting', actions: [] });
+                created = true;
+            }
+        }
+        if (!created) throw new Error('Could not allocate a room code.');
+
+        document.getElementById('mp-status').innerText = `Room Code: ${currentRoomId.toUpperCase()}. Share it with your opponent.`;
+        roomUnsubscribe = onSnapshot(roomRef, (snapshot) => {
+            const data = snapshot.data();
+            if (data && data.guest && data.status === 'playing' && gameState !== 'game') {
+                document.getElementById('mp-screen').classList.add('hidden');
+                initBattleSession();
+            }
+            if (data && Array.isArray(data.actions) && isMultiplayer && gameState === 'game') processRemoteActions(data.actions);
+        }, (error) => {
+            document.getElementById('mp-status').innerText = 'Room connection lost. Check Firebase rules and your connection.';
+            console.error('Room listener error:', error);
+        });
+    } catch (e) {
+        isMultiplayer = false;
+        document.getElementById('mp-status').innerText = 'Could not create a room. Check Firebase configuration and rules.';
+        console.error('Room creation error:', e);
+    }
+}
+
+window.joinRoomByCode = async function() {
+    const code = document.getElementById('room-code-input').value.trim().toLowerCase();
+    if (!code || !db || !currentUser) {
+        document.getElementById('mp-status').innerText = 'Enter a room code and make sure online play is connected.';
+        return;
+    }
+
+    document.getElementById('mp-status').innerText = 'Joining...';
+    stopRoomListener();
+    isMultiplayer = true;
+    mpRole = 'guest';
+    matchMode = 'multiplayer';
+
+    try {
+        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+        const snap = await getDoc(roomRef);
+        if (snap.exists() && snap.data().status === 'waiting' && snap.data().host !== currentUser.uid) {
+            await updateDoc(roomRef, { guest: currentUser.uid, status: 'playing' });
+            currentRoomId = code;
+            document.getElementById('mp-screen').classList.add('hidden');
+            initBattleSession();
+            roomUnsubscribe = onSnapshot(roomRef, (snapshot) => {
+                const data = snapshot.data();
+                if (data && Array.isArray(data.actions) && isMultiplayer && gameState === 'game') processRemoteActions(data.actions);
+            }, (error) => {
+                showNotification('Room connection lost.');
+                console.error('Room listener error:', error);
+            });
+        } else {
+            isMultiplayer = false;
+            document.getElementById('mp-status').innerText = 'Room code is invalid, already full, or already in use by you.';
+        }
+    } catch(e) {
+        isMultiplayer = false;
+        document.getElementById('mp-status').innerText = 'Failed to join. Check Firebase configuration and rules.';
+        console.error('Room join error:', e);
+    }
+}
+
+function processRemoteActions(actions) {
+    if (!currentUser) return;
+    actions.forEach(act => {
+        if (!act || act.sender === currentUser.uid || !act.id || processedRemoteActions.has(act.id)) return;
+        processedRemoteActions.add(act.id);
+        if (act.type === 'spawn') {
+            const invY = CANVAS_HEIGHT - Number(act.y || 0);
+            const invX = CANVAS_WIDTH - Number(act.x || 0);
+            spawnCard(act.cardKey, invX, invY, 'enemy');
+        } else if (act.type === 'emote') {
+            activeEmotes.push({ emoji: act.emoji || '💬', x: CANVAS_WIDTH / 2, y: 180, life: 2.5, team: 'enemy' });
+        }
+    });
+    if (processedRemoteActions.size > 500) processedRemoteActions = new Set([...processedRemoteActions].slice(-250));
+}
+
+async function sendMultiplayerAction(actionData) {
+    if (!isMultiplayer || !currentRoomId || !db || !currentUser) return;
+    try {
+        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
+        const snap = await getDoc(roomRef);
+        if (snap.exists()) {
+            const actions = Array.isArray(snap.data().actions) ? snap.data().actions : [];
+            const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+            actions.push({ ...actionData, id, sender: currentUser.uid, timestamp: Date.now() });
+            await updateDoc(roomRef, { actions: actions.slice(-100) });
+        }
+    } catch(e) {
+        console.error('Could not send multiplayer action:', e);
+    }
+}
+
+function initBattleSession() {
+    SoundManager.click();
+    currentArena = ARENAS.slice().reverse().find(a => playerData.trophies >= a.trophies) || ARENAS[0];
+
+    const deckIds = playerData.deck.length === 8 ? playerData.deck : playerData.unlocked.slice(0, 8);
+    const shuffled = [...deckIds].sort(() => Math.random() - 0.5);
+    selectedCardIdx = -1;
+
+    player = {
+        elixir: 5,
+        hand: shuffled.slice(0, 4),
+        deck: shuffled,
+        next: shuffled[4] || shuffled[0],
+        cycleIndex: 5
+    };
+
+    enemy = createEnemyState();
+    entities = [];
+    projectiles = [];
+    particles = [];
+    floatTexts = [];
+    spellEffects = [];
+    combatEffects = [];
+    activeEmotes = [];
+    matchStats = { cardsPlayed: 0, unitsDeployed: 0, spellsCast: 0, towersTaken: 0 };
+    gameTime = matchMode === 'practice' ? 300 : 180;
+    isOvertime = challengeMode;
+    isSuddenDeath = false;
+    cameraShake = 0;
+    document.getElementById('emote-wheel').classList.add('hidden');
+    document.getElementById('ui-layer').classList.remove('hidden');
+
+    function addTower(x, y, team, type) {
+        entities.push(new Tower(x, y, team, type));
+    }
+
+    // Towers Setup
+    addTower(110, CANVAS_HEIGHT - 220, 'player', 'princess');
+    addTower(CANVAS_WIDTH - 110, CANVAS_HEIGHT - 220, 'player', 'princess');
+    addTower(CANVAS_WIDTH / 2, CANVAS_HEIGHT - 100, 'player', 'king');
+
+    addTower(110, 220, 'enemy', 'princess');
+    addTower(CANVAS_WIDTH - 110, 220, 'enemy', 'princess');
+    addTower(CANVAS_WIDTH / 2, 100, 'enemy', 'king');
+
+    const botNames = { rookie: ['rookie rick', 'milo', 'sprout'], standard: ['rookie no more', 'rook', 'bram'], veteran: ['vex', 'the tactician', 'captain ash'] };
+    const names = botNames[effectiveAIDifficulty()] || botNames.standard;
+    document.getElementById('enemy-name').innerText = names[Math.floor(Math.random() * names.length)];
+    document.getElementById('player-name').innerText = 'you';
+
+    gameState = 'game';
+    document.getElementById('menu-screen').classList.add('hidden');
+    document.getElementById('end-screen').classList.add('hidden');
+    document.getElementById('ui-layer').classList.remove('hidden');
+
+    initCardsUI();
+}
+
+window.returnToMenu = function() {
+    SoundManager.click();
+    gameState = 'menu';
+    stopRoomListener();
+    isMultiplayer = false;
+    isSuddenDeath = false;
+    document.getElementById('ui-layer').classList.add('hidden');
+    document.getElementById('end-screen').classList.add('hidden');
+    document.getElementById('menu-screen').classList.remove('hidden');
+    updateMenuUI();
+}
+
+function updateTournamentUI() {
+    const progress = document.getElementById('tourny-progress');
+    const button = document.getElementById('tourny-play-button');
+    if (!progress || !button) return;
+    progress.innerText = `Current Progress: ${playerData.tournyWins} / 4 Wins`;
+    button.innerText = playerData.tournyWins >= 4 ? 'CLAIM GRAND CHEST' : 'PLAY MATCH';
+}
+
+// Pass Modal
+window.openPassModal = function() {
+    SoundManager.click();
+    document.getElementById('menu-screen').classList.add('hidden');
+    document.getElementById('pass-screen').classList.remove('hidden');
+    renderPassUI();
+}
+window.closePassModal = function() {
+    SoundManager.click();
+    document.getElementById('pass-screen').classList.add('hidden');
+    document.getElementById('menu-screen').classList.remove('hidden');
+}
+
+function renderPassUI() {
+    document.getElementById('pass-crowns').innerText = `👑 ${playerData.crowns} Crowns`;
+    const pct = Math.min(100, (playerData.crowns / 50) * 100);
+    document.getElementById('pass-progress').style.width = pct + '%';
+
+    const list = document.getElementById('pass-rewards-list');
+    list.innerHTML = '';
+
+    const tiers = [
+        { req: 5, reward: '💰 250 Gold', gold: 250 },
+        { req: 15, reward: '🎁 Golden Chest', chest: 'gold' },
+        { req: 30, reward: '💰 500 Gold', gold: 500 },
+        { req: 50, reward: '👑 Wizard Unlock', card: 'wizard' }
     ];
 
-    // Traits: 'ground', 'air', 'building'
-    // Target: 'ground', 'air', 'building', 'all'
-    const CARDS = {
-        // COMMON
-        KNIGHT:   { id: 'knight', name: 'Knight', rarity: 'common', cost: 3, icon: '⚔️', type: 'unit', hp: 800, dmg: 90, speed: 1.0, range: 30, count: 1, target: 'ground', trait: 'ground', price: 0 },
-        ARCHER:   { id: 'archer', name: 'Archers', rarity: 'common', cost: 3, icon: '🏹', type: 'unit', hp: 200, dmg: 60, speed: 1.1, range: 160, count: 2, target: 'all', trait: 'ground', price: 0 },
-        GOBLINS:  { id: 'goblins', name: 'Goblins', rarity: 'common', cost: 2, icon: '👺', type: 'unit', hp: 120, dmg: 70, speed: 2.0, range: 30, count: 3, target: 'ground', trait: 'ground', price: 50 },
-        SKELETONS:{ id: 'skeletons', name: 'Skeletons', rarity: 'common', cost: 1, icon: '💀', type: 'unit', hp: 50, dmg: 50, speed: 1.5, range: 30, count: 3, target: 'ground', trait: 'ground', price: 50 },
-        MINIONS:  { id: 'minions', name: 'Minions', rarity: 'common', cost: 3, icon: '🦇', type: 'unit', hp: 150, dmg: 60, speed: 1.8, range: 60, count: 3, target: 'all', trait: 'air', price: 100 },
-        
-        // RARE
-        GIANT:    { id: 'giant', name: 'Giant', rarity: 'rare', cost: 5, icon: '🦍', type: 'unit', hp: 2200, dmg: 140, speed: 0.7, range: 40, count: 1, target: 'building', trait: 'ground', price: 0 },
-        MUSKETEER:{ id: 'musketeer', name: 'Musketeer', rarity: 'rare', cost: 4, icon: '👒', type: 'unit', hp: 500, dmg: 120, speed: 1.0, range: 180, count: 1, target: 'all', trait: 'ground', price: 150 },
-        MINIPEKKA:{ id: 'minipekka', name: 'Mini P.E.K.K.A', rarity: 'rare', cost: 4, icon: '🤖', type: 'unit', hp: 800, dmg: 400, speed: 1.6, range: 30, count: 1, target: 'ground', trait: 'ground', price: 200 },
-        VALKYRIE: { id: 'valkyrie', name: 'Valkyrie', rarity: 'rare', cost: 4, icon: '🪓', type: 'unit', hp: 1200, dmg: 140, speed: 1.0, range: 50, count: 1, target: 'ground', trait: 'ground', splash: true, price: 200 },
-        HOGRIDER: { id: 'hogrider', name: 'Hog Rider', rarity: 'rare', cost: 4, icon: '🐗', type: 'unit', hp: 1000, dmg: 180, speed: 2.2, range: 40, count: 1, target: 'building', trait: 'ground', price: 250 },
-        FIREBALL: { id: 'fireball', name: 'Fireball', rarity: 'rare', cost: 4, icon: '☄️', type: 'spell', dmg: 400, radius: 80, price: 0 },
-
-        // EPIC
-        PRINCE:   { id: 'prince', name: 'Prince', rarity: 'epic', cost: 5, icon: '🤴', type: 'unit', hp: 1100, dmg: 250, speed: 1.2, range: 40, count: 1, target: 'ground', trait: 'ground', charge: true, price: 500 },
-        BABYDRAGON:{ id: 'babydragon', name: 'Baby Dragon', rarity: 'epic', cost: 4, icon: '🐲', type: 'unit', hp: 900, dmg: 100, speed: 1.3, range: 100, count: 1, target: 'all', trait: 'air', splash: true, price: 500 },
-        SKARMY:   { id: 'skarmy', name: 'Skarmy', rarity: 'epic', cost: 3, icon: '☠️', type: 'unit', hp: 50, dmg: 50, speed: 1.5, range: 30, count: 10, target: 'ground', trait: 'ground', price: 400 },
-        BARREL:   { id: 'barrel', name: 'Gob. Barrel', rarity: 'epic', cost: 3, icon: '🛢️', type: 'spell_spawn', unit: 'GOBLINS', count: 3, price: 450 },
-        WITCH:    { id: 'witch', name: 'Witch', rarity: 'epic', cost: 5, icon: '🧙‍♀️', type: 'unit', hp: 600, dmg: 70, speed: 1.0, range: 150, count: 1, target: 'all', trait: 'ground', splash: true, price: 600 },
-        PEKKA:    { id: 'pekka', name: 'P.E.K.K.A', rarity: 'epic', cost: 7, icon: '👹', type: 'unit', hp: 3000, dmg: 600, speed: 0.6, range: 40, count: 1, target: 'ground', trait: 'ground', price: 800 },
-        BALLOON:  { id: 'balloon', name: 'Balloon', rarity: 'epic', cost: 5, icon: '🎈', type: 'unit', hp: 1400, dmg: 600, speed: 0.8, range: 30, count: 1, target: 'building', trait: 'air', price: 700 },
-        
-        // LEGENDARY
-        WIZARD:   { id: 'wizard', name: 'Wizard', rarity: 'legendary', cost: 5, icon: '🔥', type: 'unit', hp: 500, dmg: 180, speed: 1.0, range: 160, count: 1, target: 'all', trait: 'ground', splash: true, price: 1000 },
-    };
-
-    // --- GLOBAL STATE ---
-    let canvas, ctx;
-    let gameState = 'menu'; // menu, game, shop
-    let gameTime = 180;
-    let lastTime = 0;
-    let entities = [], projectiles = [], particles = [];
-    let cameraShake = 0;
-    
-    // Persistable Player Data
-    let playerData = {
-        gold: 100,
-        trophies: 0,
-        unlocked: ['knight', 'archer', 'giant', 'fireball', 'skeletons'], // Initial deck
-        deck: ['knight', 'archer', 'giant', 'fireball']
-    };
-
-    // Match State
-    let player = { elixir: 5, hand: [], next: null };
-    let enemy = { elixir: 5, cycle: 0 };
-    let selectedCardIdx = -1;
-    let currentArena = ARENAS[0];
-
-    // --- INIT ---
-    window.onload = () => {
-        canvas = document.getElementById('gameCanvas');
-        ctx = canvas.getContext('2d');
-        resize();
-        window.addEventListener('resize', resize);
-        
-        // Interactions
-        canvas.addEventListener('mousedown', e => handleInput(e.clientX, e.clientY));
-        canvas.addEventListener('touchstart', e => {
-            e.preventDefault();
-            handleInput(e.touches[0].clientX, e.touches[0].clientY);
-        }, {passive: false});
-
-        updateMenuUI();
-        requestAnimationFrame(loop);
-    };
-
-    function resize() {
-        const scale = Math.min(window.innerWidth/CANVAS_WIDTH, window.innerHeight/CANVAS_HEIGHT);
-        canvas.style.width = (CANVAS_WIDTH*scale)+'px';
-        canvas.style.height = (CANVAS_HEIGHT*scale)+'px';
-        canvas.width = CANVAS_WIDTH;
-        canvas.height = CANVAS_HEIGHT;
-    }
-
-    // --- GAME LOOP ---
-    function loop(timestamp) {
-        const dt = Math.min((timestamp - lastTime) / 1000, 0.1);
-        lastTime = timestamp;
-
-        if (gameState === 'game') {
-            updateGame(dt);
-            drawGame();
-        } else if (gameState === 'menu') {
-            // drawMenuBackground(); // Optional fancy bg
-        }
-
-        requestAnimationFrame(loop);
-    }
-
-    // --- UI FLOW ---
-    function startGame() {
-        // Select Arena
-        currentArena = ARENAS.slice().reverse().find(a => playerData.trophies >= a.trophies) || ARENAS[0];
-        
-        // Setup Deck
-        const deckIds = playerData.unlocked.slice(0, 8); // Take first 8 unlocked for now
-        // Randomize
-        const shuffled = [...deckIds].sort(() => Math.random() - 0.5);
-        
-        player = {
-            elixir: 5,
-            maxElixir: 10,
-            hand: shuffled.slice(0, 4),
-            deck: shuffled,
-            next: shuffled[4] || shuffled[0]
-        };
-        
-        enemy = { elixir: 5, cycle: 0 };
-        entities = [];
-        projectiles = [];
-        particles = [];
-        gameTime = 180;
-
-        // Towers
-        addTower(CANVAS_WIDTH/2, CANVAS_HEIGHT - 70, 'player', 'king');
-        addTower(80, CANVAS_HEIGHT - 160, 'player', 'princess');
-        addTower(CANVAS_WIDTH - 80, CANVAS_HEIGHT - 160, 'player', 'princess');
-
-        addTower(CANVAS_WIDTH/2, 70, 'enemy', 'king');
-        addTower(80, 160, 'enemy', 'princess');
-        addTower(CANVAS_WIDTH - 80, 160, 'enemy', 'princess');
-
-        gameState = 'game';
-        document.getElementById('menu-screen').classList.add('hidden');
-        document.getElementById('end-screen').classList.add('hidden');
-        document.getElementById('ui-layer').classList.remove('hidden');
-        
-        updateGameUI();
-        initCardsUI();
-    }
-
-    function returnToMenu() {
-        gameState = 'menu';
-        document.getElementById('ui-layer').classList.add('hidden');
-        document.getElementById('end-screen').classList.add('hidden');
-        document.getElementById('menu-screen').classList.remove('hidden');
-        updateMenuUI();
-    }
-
-    function openShop() {
-        gameState = 'shop';
-        document.getElementById('menu-screen').classList.add('hidden');
-        document.getElementById('shop-screen').classList.remove('hidden');
-        
-        const grid = document.getElementById('shop-grid');
-        grid.innerHTML = '';
-        document.getElementById('shop-gold').innerText = playerData.gold;
-
-        Object.values(CARDS).forEach(card => {
-            const el = document.createElement('div');
-            const owned = playerData.unlocked.includes(card.id);
-            el.className = `shop-item ${owned ? 'owned' : 'locked'}`;
-            
-            el.innerHTML = `
-                <div style="font-size:30px;">${card.icon}</div>
-                <div style="font-weight:bold; font-size:12px; margin:5px 0;">${card.name}</div>
-                <div style="font-size:10px; color:#ccc;">${card.rarity.toUpperCase()}</div>
-                ${owned ? 
-                    '<span style="color:#2ecc71; font-size:12px; font-weight:bold;">OWNED</span>' : 
-                    `<button class="shop-price-btn" onclick="buyCard('${card.id}', ${card.price})">💰 ${card.price}</button>`
-                }
-            `;
-            grid.appendChild(el);
-        });
-    }
-
-    function buyCard(id, price) {
-        if (playerData.gold >= price) {
-            playerData.gold -= price;
-            playerData.unlocked.push(id);
-            openShop(); // Refresh
-            showMessage(`Unlocked ${CARDS[id.toUpperCase()].name}!`);
-        } else {
-            showMessage("Not enough Gold!");
-        }
-    }
-
-    function closeShop() {
-        gameState = 'menu';
-        document.getElementById('shop-screen').classList.add('hidden');
-        document.getElementById('menu-screen').classList.remove('hidden');
-        updateMenuUI();
-    }
-
-    function updateMenuUI() {
-        document.getElementById('menu-gold').innerText = playerData.gold;
-        document.getElementById('menu-trophies').innerText = playerData.trophies;
-        
-        const arena = ARENAS.slice().reverse().find(a => playerData.trophies >= a.trophies) || ARENAS[0];
-        document.getElementById('arena-display').innerText = `Arena: ${arena.name}`;
-        document.getElementById('arena-display').style.color = arena.color;
-    }
-
-    // --- GAME LOGIC ---
-
-    function updateGame(dt) {
-        gameTime -= dt;
-        if (gameTime <= 0) endGame(true);
-
-        // Elixir
-        const rate = gameTime < 60 ? 0.7 : 0.35;
-        player.elixir = Math.min(10, player.elixir + rate * dt);
-        enemy.elixir = Math.min(10, enemy.elixir + rate * dt);
-
-        // AI
-        enemy.cycle += dt;
-        if (enemy.cycle > 2 && enemy.elixir > 4) {
-            // AI plays random card unlocked in game
-            const opts = Object.keys(CARDS);
-            const rnd = opts[Math.floor(Math.random()*opts.length)];
-            const card = CARDS[rnd];
-            if (enemy.elixir >= card.cost) {
-                const lane = Math.random() > 0.5 ? 80 : CANVAS_WIDTH - 80;
-                let sy = 250;
-                if (card.type.includes('spell')) sy = CANVAS_HEIGHT - 100; // Attack player
-                spawnCard(rnd, lane, sy, 'enemy');
-                enemy.elixir -= card.cost;
-                enemy.cycle = 0;
-            }
-        }
-
-        // Entities
-        entities.sort((a,b) => a.y - b.y);
-        entities.forEach((e, i) => {
-            e.update(dt);
-            if (e.dead) {
-                entities.splice(i, 1);
-                createParticles(e.x, e.y, e.team === 'player' ? '#3498db' : '#e74c3c');
-                if (e.type === 'tower' && e.subType === 'king') endGame(false, e.team === 'enemy');
-            }
-        });
-
-        // Projectiles
-        projectiles.forEach((p, i) => {
-            p.update(dt);
-            if (p.dead) projectiles.splice(i, 1);
-        });
-
-        updateGameUI();
-    }
-
-    function spawnCard(id, x, y, team) {
-        const data = CARDS[id.toUpperCase()];
-        if (!data) return;
-
-        if (data.type === 'spell') {
-            // Fireball logic
-            createParticles(x, y, '#e67e22', 15);
-            entities.forEach(e => {
-                if (e.team !== team && Math.hypot(e.x - x, e.y - y) < data.radius) {
-                    e.hp -= data.dmg;
-                }
-            });
-            cameraShake = 5;
-            setTimeout(() => cameraShake = 0, 200);
-        } else if (data.type === 'spell_spawn') {
-            // Goblin Barrel logic
-            const unitData = CARDS[data.unit];
-            for(let i=0; i<data.count; i++) {
-                let ox = (Math.random()-0.5)*40;
-                let oy = (Math.random()-0.5)*40;
-                entities.push(new Unit(x+ox, y+oy, team, unitData));
-            }
-            createParticles(x, y, '#27ae60', 10);
-        } else {
-            // Unit Spawn
-            const count = data.count || 1;
-            for(let i=0; i<count; i++) {
-                let ox = count > 1 ? (i - (count-1)/2) * 15 : 0;
-                let oy = count > 1 ? (Math.random()-0.5) * 10 : 0;
-                entities.push(new Unit(x+ox, y+oy, team, data));
-            }
-        }
-    }
-
-    // --- CLASSES ---
-    class Entity {
-        constructor(x, y, team) {
-            this.x = x;
-            this.y = y;
-            this.team = team;
-            this.hp = 100;
-            this.maxHp = 100;
-            this.dead = false;
-            this.radius = 15;
-            this.trait = 'ground'; // ground or air
-        }
-        dist(e) { return Math.hypot(this.x - e.x, this.y - e.y); }
-    }
-
-    class Tower extends Entity {
-        constructor(x, y, team, sub) {
-            super(x, y, team);
-            this.type = 'tower';
-            this.subType = sub;
-            this.hp = sub === 'king' ? 4000 : 2500;
-            this.maxHp = this.hp;
-            this.range = 180;
-            this.dmg = 100;
-            this.timer = 0;
-            this.radius = 30;
-            this.trait = 'building';
-        }
-        update(dt) {
-            if (this.hp <= 0) this.dead = true;
-            this.timer -= dt;
-            if (this.timer <= 0) {
-                const target = getTarget(this, 'all'); // Towers hit air
-                if (target) {
-                    projectiles.push(new Projectile(this.x, this.y-20, target, this.dmg, this.team));
-                    this.timer = 0.8;
-                }
-            }
-        }
-    }
-
-    class Unit extends Entity {
-        constructor(x, y, team, data) {
-            super(x, y, team);
-            this.type = 'unit';
-            this.icon = data.icon;
-            this.hp = data.hp;
-            this.maxHp = data.hp;
-            this.dmg = data.dmg;
-            this.speed = data.speed * 40;
-            this.range = data.range;
-            this.targetPref = data.target; // ground, building, all
-            this.trait = data.trait; // ground, air
-            this.splash = data.splash || false;
-            this.charge = data.charge || false;
-            this.chargeTimer = 0;
-            this.atkTimer = 0;
-        }
-
-        update(dt) {
-            if (this.hp <= 0) this.dead = true;
-            this.atkTimer -= dt;
-
-            // Charge Logic
-            if (this.charge) {
-                this.chargeTimer += dt;
-                // Speed up after 2s moving
-                if (this.chargeTimer > 2) this.speed = 100; 
-            }
-
-            const target = getTarget(this, this.targetPref);
-            
-            // Attack
-            if (target && this.dist(target) <= this.range + target.radius) {
-                this.chargeTimer = 0; // Reset charge on combat
-                if (this.atkTimer <= 0) {
-                    // Dmg calculation
-                    let dmg = this.charge && this.chargeTimer > 2 ? this.dmg * 2 : this.dmg;
-                    
-                    if (this.range > 50) {
-                        // Ranged
-                        projectiles.push(new Projectile(this.x, this.y-10, target, dmg, this.team, this.splash));
-                    } else {
-                        // Melee
-                        if (this.splash) {
-                            // Hit area
-                            entities.forEach(e => {
-                                if (e.team !== this.team && this.dist(e) < 40 && canHit(this, e)) {
-                                    e.hp -= dmg;
-                                }
-                            });
-                            createParticles(this.x + (target.x-this.x)/2, this.y + (target.y-this.y)/2, '#fff', 5);
-                        } else {
-                            target.hp -= dmg;
-                            createParticles(target.x, target.y, '#fff', 3);
-                        }
-                    }
-                    this.atkTimer = 1.2; // Avg atk speed
-                }
-            } 
-            // Move
-            else {
-                const goal = getGoal(this);
-                if (goal) {
-                    const ang = Math.atan2(goal.y - this.y, goal.x - this.x);
-                    // Avoidance
-                    let px = 0, py = 0;
-                    if (this.trait === 'ground') {
-                        entities.forEach(e => {
-                            if (e !== this && e.trait === 'ground' && !e.dead && this.dist(e) < 20) {
-                                let a = Math.atan2(this.y - e.y, this.x - e.x);
-                                px += Math.cos(a); py += Math.sin(a);
-                            }
-                        });
-                    }
-                    this.x += (Math.cos(ang) * this.speed * dt) + px;
-                    this.y += (Math.sin(ang) * this.speed * dt) + py;
-                }
-            }
-        }
-    }
-
-    class Projectile {
-        constructor(x, y, target, dmg, team, splash = false) {
-            this.x = x; this.y = y;
-            this.target = target;
-            this.dmg = dmg;
-            this.team = team;
-            this.splash = splash;
-            this.dead = false;
-            this.speed = 350;
-        }
-        update(dt) {
-            if (this.target.dead) { this.dead = true; return; }
-            const ang = Math.atan2(this.target.y - this.y, this.target.x - this.x);
-            this.x += Math.cos(ang)*this.speed*dt;
-            this.y += Math.sin(ang)*this.speed*dt;
-            
-            if (Math.hypot(this.x - this.target.x, this.y - this.target.y) < 10) {
-                this.dead = true;
-                if (this.splash) {
-                     entities.forEach(e => {
-                        if (e.team !== this.team && Math.hypot(e.x - this.x, e.y - this.y) < 50) {
-                            e.hp -= this.dmg;
-                        }
-                    });
-                    createParticles(this.x, this.y, '#e74c3c', 5);
-                } else {
-                    this.target.hp -= this.dmg;
-                    createParticles(this.target.x, this.target.y, '#ffeb3b', 3);
-                }
-            }
-        }
-    }
-
-    // --- HELPERS ---
-    function addTower(x, y, team, sub) {
-        entities.push(new Tower(x, y, team, sub));
-    }
-
-    function canHit(attacker, target) {
-        if (target.dead || target.team === attacker.team) return false;
-        if (attacker.targetPref === 'building' && target.type !== 'tower') return false;
-        if (attacker.targetPref === 'ground' && target.trait === 'air') return false;
-        return true;
-    }
-
-    function getTarget(actor, pref) {
-        let best = null;
-        let dist = Infinity;
-        entities.forEach(e => {
-            if (canHit(actor, e)) {
-                let d = actor.dist(e);
-                if (d < actor.range + e.radius && d < dist) {
-                    dist = d; best = e;
-                }
-            }
-        });
-        // If no combat target, check goal logic for movement separately
-        if (!best && actor.type === 'unit') {
-             // Look for buildings to walk towards
-             entities.forEach(e => {
-                 if (e.team !== actor.team && e.type === 'tower') {
-                     let d = actor.dist(e);
-                     if (d < dist) { dist = d; best = e; }
-                 }
-             });
-        }
-        return best;
-    }
-
-    function getGoal(unit) {
-        // If crossed river, go to nearest building
-        const riverY = CANVAS_HEIGHT/2;
-        const crossed = (unit.team === 'player' && unit.y < riverY) || (unit.team === 'enemy' && unit.y > riverY);
-        
-        if (crossed) {
-            let best = null, dist = Infinity;
-            entities.forEach(e => {
-                if (e.team !== unit.team && e.type === 'tower') {
-                    let d = unit.dist(e);
-                    if (d < dist) { dist = d; best = e; }
-                }
-            });
-            return best;
-        }
-        
-        // Go to Bridge
-        const isLeft = unit.x < CANVAS_WIDTH/2;
-        return { x: isLeft ? 80 : CANVAS_WIDTH - 80, y: riverY + (unit.team === 'player'?-20:20) };
-    }
-
-    function createParticles(x, y, c, n=5) {
-        for(let i=0;i<n;i++) particles.push({x, y, vx:(Math.random()-0.5)*100, vy:(Math.random()-0.5)*100, life:1, c});
-    }
-
-    // --- RENDERING ---
-    function drawGame() {
-        // Background
-        ctx.fillStyle = currentArena.color;
-        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-        
-        // River
-        ctx.fillStyle = currentArena.river;
-        ctx.fillRect(0, CANVAS_HEIGHT/2 - 20, CANVAS_WIDTH, 40);
-        
-        // Bridges
-        ctx.fillStyle = '#8d6e63';
-        ctx.fillRect(60, CANVAS_HEIGHT/2 - 25, 40, 50);
-        ctx.fillRect(CANVAS_WIDTH - 100, CANVAS_HEIGHT/2 - 25, 40, 50);
-
-        // Shake
-        ctx.save();
-        if (cameraShake > 0) ctx.translate((Math.random()-0.5)*cameraShake, (Math.random()-0.5)*cameraShake);
-
-        // Shadows
-        ctx.fillStyle = 'rgba(0,0,0,0.2)';
-        entities.forEach(e => {
-            if (e.trait === 'air') ctx.beginPath(), ctx.ellipse(e.x, e.y + 20, 10, 5, 0, 0, 6.28), ctx.fill();
-            else ctx.beginPath(), ctx.ellipse(e.x, e.y + 2, 12, 6, 0, 0, 6.28), ctx.fill();
-        });
-
-        // Entities
-        entities.forEach(e => {
-            if (e.type === 'tower') drawTower(e);
-            else drawUnit(e);
-        });
-
-        // Projectiles
-        projectiles.forEach(p => {
-            ctx.fillStyle = p.team === 'player' ? '#fff' : '#e74c3c';
-            ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, 6.28); ctx.fill();
-        });
-
-        // Particles
-        particles.forEach(p => {
-            p.x+=p.vx*0.016; p.y+=p.vy*0.016; p.life-=0.05;
-            if(p.life>0) { ctx.fillStyle=p.c; ctx.globalAlpha=p.life; ctx.fillRect(p.x,p.y,4,4); ctx.globalAlpha=1; }
-        });
-
-        ctx.restore();
-    }
-
-    function drawTower(t) {
-        const sz = t.subType === 'king' ? 50 : 40;
-        ctx.fillStyle = t.team === 'player' ? '#2980b9' : '#c0392b';
-        ctx.fillRect(t.x - sz/2, t.y - sz/2, sz, sz);
-        // Battlements
-        ctx.fillStyle = '#ecf0f1';
-        ctx.fillRect(t.x - sz/2 + 5, t.y - sz/2 + 5, sz-10, sz-10);
-        
-        // Icon
-        ctx.font = "20px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(t.subType === 'king'?'👑':'🏰', t.x, t.y);
-
-        // Numeric HP
-        ctx.font = "bold 14px Roboto";
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = 'black';
-        ctx.fillStyle = 'white';
-        const txt = Math.ceil(t.hp);
-        ctx.strokeText(txt, t.x, t.y - sz/2 - 10);
-        ctx.fillText(txt, t.x, t.y - sz/2 - 10);
-    }
-
-    function drawUnit(u) {
-        // Unit Base
-        ctx.fillStyle = u.team === 'player' ? '#3498db' : '#e74c3c';
-        ctx.beginPath(); ctx.arc(u.x, u.y, 12, 0, 6.28); ctx.fill();
-        
-        // Icon
-        ctx.font = "18px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(u.icon, u.x, u.y);
-
-        // Mini HP Bar
-        if (u.hp < u.maxHp) {
-            const pct = u.hp/u.maxHp;
-            ctx.fillStyle = '#333'; ctx.fillRect(u.x-10, u.y-18, 20, 4);
-            ctx.fillStyle = '#2ecc71'; ctx.fillRect(u.x-10, u.y-18, 20*pct, 4);
-        }
-    }
-
-    // --- UI DOM ---
-    function initCardsUI() {
-        const div = document.getElementById('cards-container');
-        div.innerHTML = '';
-        
-        player.hand.forEach((id, i) => {
-            div.appendChild(createCardEl(id, i));
-        });
-        
-        // Next
-        const nEl = document.createElement('div');
-        nEl.className = 'next-card-slot';
-        nEl.innerHTML = `<div class="next-label">NEXT</div><div style="font-size:24px">${CARDS[player.next.toUpperCase()].icon}</div>`;
-        div.appendChild(nEl);
-    }
-
-    function createCardEl(id, idx) {
-        const data = CARDS[id.toUpperCase()];
+    tiers.forEach((t, i) => {
+        const claimed = playerData.passClaimed.includes(i);
+        const canClaim = playerData.crowns >= t.req && !claimed;
         const el = document.createElement('div');
-        el.className = `card ${data.rarity}`;
-        el.onclick = () => selectCard(idx);
+        el.className = `bg-slate-800/90 p-4 rounded-xl border flex justify-between items-center ${canClaim ? 'border-yellow-400 bg-slate-700' : 'border-white/10'}`;
         el.innerHTML = `
-            <div class="card-cost">${data.cost}</div>
-            <div class="card-img">${data.icon}</div>
-            <div class="card-name">${data.name}</div>
+            <div>
+                <div class="lilita text-yellow-300 text-sm">Tier ${i + 1} (${t.req} Crowns)</div>
+                <div class="text-white font-bold text-xs">${t.reward}</div>
+            </div>
+            <button class="${canClaim ? 'btn-royale' : 'btn-blue opacity-50'} px-4 py-1.5 rounded-lg text-xs" ${canClaim ? `onclick="claimPassTier(${i}, ${t.gold || 0}, '${t.card || ''}', '${t.chest || ''}')"` : 'disabled'}>
+                ${claimed ? 'CLAIMED' : 'CLAIM'}
+            </button>
         `;
-        return el;
-    }
+        list.appendChild(el);
+    });
+}
 
-    function updateGameUI() {
-        const pct = (player.elixir / 10) * 100;
-        document.getElementById('elixir-fill').style.width = pct + '%';
-        document.getElementById('elixir-text').innerText = Math.floor(player.elixir);
+window.claimPassTier = function(idx, gold, cardId, chestType) {
+    SoundManager.win();
+    playerData.passClaimed.push(idx);
+    if (gold) playerData.gold += gold;
+    if (cardId && !playerData.unlocked.includes(cardId)) playerData.unlocked.push(cardId);
+    if (chestType) addChestToSlot(chestType);
+    saveGameData();
+    renderPassUI();
+}
+
+// Deck & Shop UI
+window.openDeckBuilder = function() {
+    SoundManager.click();
+    gameState = 'deck';
+    document.getElementById('menu-screen').classList.add('hidden');
+    document.getElementById('deck-screen').classList.remove('hidden');
+    renderDeckBuilderGrids();
+}
+window.closeDeckBuilder = function() {
+    SoundManager.click();
+    gameState = 'menu';
+    document.getElementById('deck-screen').classList.add('hidden');
+    document.getElementById('menu-screen').classList.remove('hidden');
+    updateMenuUI();
+}
+
+window.openShop = function() {
+    SoundManager.click();
+    gameState = 'shop';
+    document.getElementById('menu-screen').classList.add('hidden');
+    document.getElementById('shop-screen').classList.remove('hidden');
+    renderShop();
+}
+window.closeShop = function() {
+    SoundManager.click();
+    gameState = 'menu';
+    document.getElementById('shop-screen').classList.add('hidden');
+    document.getElementById('menu-screen').classList.remove('hidden');
+    updateMenuUI();
+}
+
+function updateMenuUI() {
+    document.getElementById('menu-gold').innerText = playerData.gold;
+    const difficultySelect = document.getElementById('ai-difficulty');
+    if (difficultySelect) difficultySelect.value = playerData.aiDifficulty || 'standard';
+    document.getElementById('menu-trophies').innerText = playerData.trophies;
+    document.getElementById('menu-crowns').innerText = playerData.crowns;
+    updateTournamentUI();
+
+    const arena = ARENAS.slice().reverse().find(a => playerData.trophies >= a.trophies) || ARENAS[0];
+    document.getElementById('menu-arena-title').innerText = `Arena ${ARENAS.indexOf(arena) + 1}: ${arena.name}`;
+
+    renderChestSlots();
+}
+
+function renderChestSlots() {
+    const grid = document.getElementById('chest-slots-grid');
+    grid.innerHTML = '';
+
+    for (let i = 0; i < 4; i++) {
+        const chest = playerData.chests[i];
+        const el = document.createElement('div');
+        el.className = 'bg-slate-800/80 border border-white/10 rounded-xl p-2 flex flex-col items-center justify-center min-h-[70px] relative';
         
-        const mins = Math.floor(gameTime/60);
-        const secs = Math.floor(gameTime%60);
-        document.getElementById('timer').innerText = `${mins}:${secs<10?'0'+secs:secs}`;
-
-        // Card Validity
-        const cards = document.getElementById('cards-container').children;
-        for(let i=0; i<player.hand.length; i++) {
-            if (!cards[i] || cards[i].classList.contains('next-card-slot')) continue;
-            const cost = CARDS[player.hand[i].toUpperCase()].cost;
-            if (player.elixir < cost) cards[i].classList.add('disabled');
-            else cards[i].classList.remove('disabled');
+        if (chest) {
+            el.innerHTML = `
+                <div class="text-2xl">${chest.icon}</div>
+                <div class="text-[9px] lilita text-yellow-300 capitalize">${chest.type}</div>
+                <button class="btn-royale px-2 py-0.5 rounded text-[9px] mt-1" onclick="openChestSlot(${i})">OPEN</button>
+            `;
+        } else {
+            el.innerHTML = `<div class="text-[10px] text-slate-500 font-bold">EMPTY</div>`;
         }
+        grid.appendChild(el);
     }
+}
 
-    // --- INPUT ---
-    function handleInput(cx, cy) {
-        if (gameState !== 'game') return;
-        const rect = canvas.getBoundingClientRect();
-        const x = (cx - rect.left) * (CANVAS_WIDTH/rect.width);
-        const y = (cy - rect.top) * (CANVAS_HEIGHT/rect.height);
+function addChestToSlot(type = 'silver') {
+    const emptyIdx = playerData.chests.findIndex(c => c === null);
+    if (emptyIdx === -1) return false;
+    playerData.chests[emptyIdx] = { type, icon: type === 'gold' ? '👑' : '📦' };
+    saveGameData();
+    updateMenuUI();
+    return true;
+}
 
-        if (selectedCardIdx !== -1) {
-            const id = player.hand[selectedCardIdx];
-            const data = CARDS[id.toUpperCase()];
-            
-            // Valid placement?
-            const isSpell = data.type.includes('spell');
-            if (!isSpell && y < CANVAS_HEIGHT/2) {
-                showMessage("Can only place on your side!");
-                return;
-            }
-            
-            if (player.elixir >= data.cost) {
-                player.elixir -= data.cost;
-                spawnCard(id, x, y, 'player');
-                
-                // Cycle
-                player.hand[selectedCardIdx] = player.next;
-                // New random from unlocked
-                const rnd = playerData.deck[Math.floor(Math.random()*playerData.deck.length)];
-                player.next = rnd;
-                
-                selectedCardIdx = -1;
-                initCardsUI();
-            } else {
-                showMessage("Not enough Elixir!");
-            }
-        }
-    }
+window.openChestSlot = function(idx) {
+    const chest = playerData.chests[idx];
+    if (!chest) return;
 
-    function selectCard(idx) {
-        const id = player.hand[idx];
-        if (player.elixir < CARDS[id.toUpperCase()].cost) {
-            showMessage("Not enough Elixir!");
+    SoundManager.win();
+    playerData.chests[idx] = null;
+
+    const goldBonus = chest.type === 'gold' ? 250 : 100;
+    playerData.gold += goldBonus;
+
+    // Card reward drop
+    const available = Object.keys(CARDS);
+    const dropKey = available[Math.floor(Math.random() * available.length)];
+    const card = CARDS[dropKey];
+
+    if (!playerData.unlocked.includes(card.id)) playerData.unlocked.push(card.id);
+    playerData.cardsCount[card.id] = (playerData.cardsCount[card.id] || 0) + (chest.type === 'gold' ? 5 : 2);
+
+    saveGameData();
+    updateMenuUI();
+
+    // Show Reward Popup
+    document.getElementById('chest-modal-title').innerText = `${chest.type.toUpperCase()} CHEST!`;
+    document.getElementById('chest-modal-icon').innerText = chest.icon;
+    document.getElementById('chest-modal-rewards').innerHTML = `
+        <div class="bg-slate-800 p-2 rounded-xl text-yellow-300 font-bold text-sm">💰 +${goldBonus} Gold</div>
+        <div class="bg-slate-800 p-2 rounded-xl text-purple-300 font-bold text-sm flex items-center justify-center gap-2">
+            <span>${card.icon}</span> +${chest.type === 'gold' ? 5 : 2} ${card.name} Cards
+        </div>
+    `;
+    document.getElementById('chest-modal').classList.remove('hidden');
+}
+
+window.closeChestModal = function() {
+    SoundManager.click();
+    document.getElementById('chest-modal').classList.add('hidden');
+}
+
+function renderDeckBuilderGrids() {
+    const activeGrid = document.getElementById('active-deck-grid');
+    activeGrid.innerHTML = '';
+    playerData.deck.forEach((id, idx) => {
+        const card = Object.values(CARDS).find(c => c.id === id);
+        const lvl = playerData.levels[id] || 1;
+        const el = document.createElement('div');
+        el.className = `card-ui ${card.rarity} ${selectedDeckSwapIndex === idx ? 'ring-4 ring-yellow-400' : ''}`;
+        el.onclick = () => { SoundManager.click(); selectedDeckSwapIndex = idx; renderDeckBuilderGrids(); };
+        el.innerHTML = `
+            <div class="card-cost">${card.cost}</div>
+            <div class="text-3xl mt-2">${card.icon}</div>
+            <div class="text-[10px] font-bold text-center truncate w-full px-1">${card.name}</div>
+            <div class="text-[9px] font-black">Lvl ${lvl}</div>
+        `;
+        activeGrid.appendChild(el);
+    });
+
+    const collGrid = document.getElementById('collection-grid');
+    collGrid.innerHTML = '';
+    playerData.unlocked.forEach(id => {
+        const card = Object.values(CARDS).find(c => c.id === id);
+        const lvl = playerData.levels[id] || 1;
+        const cardsHave = playerData.cardsCount[id] || 0;
+        const reqCards = lvl * 3;
+        const upgradeCost = lvl * 100;
+        const canUpgrade = cardsHave >= reqCards && playerData.gold >= upgradeCost;
+
+        const el = document.createElement('div');
+        el.className = `card-ui ${card.rarity} relative`;
+        el.onclick = () => handleCollectionCardClick(id, canUpgrade, upgradeCost);
+        el.innerHTML = `
+            <div class="card-cost">${card.cost}</div>
+            <div class="text-3xl mt-2">${card.icon}</div>
+            <div class="text-[10px] font-bold text-center truncate w-full px-1">${card.name}</div>
+            <div class="text-[9px] font-black">Lvl ${lvl}</div>
+            <div class="text-[8px] bg-slate-900 text-white px-1.5 rounded mt-0.5 font-bold">${cardsHave}/${reqCards}</div>
+            ${canUpgrade ? `<button class="btn-royale text-[8px] px-1 py-0.5 rounded mt-0.5">UPGRADE (${upgradeCost}g)</button>` : ''}
+        `;
+        collGrid.appendChild(el);
+    });
+}
+
+function handleCollectionCardClick(id, canUpgrade, cost) {
+    SoundManager.click();
+    if (selectedDeckSwapIndex !== null) {
+        if (playerData.deck.includes(id) && playerData.deck[selectedDeckSwapIndex] !== id) {
+            showNotification('That card is already in your deck.');
             return;
         }
-        if (selectedCardIdx !== -1) document.getElementById('cards-container').children[selectedCardIdx].classList.remove('selected');
-        selectedCardIdx = idx;
-        document.getElementById('cards-container').children[selectedCardIdx].classList.add('selected');
+        playerData.deck[selectedDeckSwapIndex] = id;
+        selectedDeckSwapIndex = null;
+        saveGameData();
+        renderDeckBuilderGrids();
+        return;
     }
-
-    function showMessage(msg) {
-        const el = document.getElementById('message-area');
-        el.innerText = msg;
-        el.style.opacity = 1;
-        setTimeout(() => el.style.opacity = 0, 1500);
+    if (canUpgrade) {
+        const oldLevel = playerData.levels[id] || 1;
+        playerData.gold -= cost;
+        playerData.cardsCount[id] -= oldLevel * 3;
+        playerData.levels[id] = oldLevel + 1;
+        saveGameData();
+        renderDeckBuilderGrids();
+        updateMenuUI();
+        showNotification(`Upgraded ${CARDS[id.toUpperCase()].name} to level ${oldLevel + 1}!`);
     }
+}
 
-    function endGame(timeout, win) {
-        gameState = 'end';
-        document.getElementById('ui-layer').classList.add('hidden');
-        document.getElementById('end-screen').classList.remove('hidden');
-        
-        const title = document.getElementById('end-title');
-        const reason = document.getElementById('end-reason');
-        const reward = document.getElementById('rewards-box');
-        
-        if (win) {
-            title.innerText = "VICTORY!";
-            title.style.color = "#f1c40f";
-            reason.innerText = "You destroyed the enemy King!";
-            playerData.gold += 50;
-            playerData.trophies += 30;
-            reward.innerText = "+50 Gold | +30 Trophies";
+function renderShop() {
+    document.getElementById('shop-gold').innerText = playerData.gold;
+    const dailyClaimed = playerData.lastDailyClaim === dateKey();
+    const dailyButton = document.getElementById('daily-chest-button');
+    if (dailyButton) {
+        dailyButton.disabled = dailyClaimed;
+        dailyButton.innerText = dailyClaimed ? 'CLAIMED TODAY' : 'CLAIM';
+    }
+    const grid = document.getElementById('shop-cards-grid');
+    grid.innerHTML = '';
+
+    const allCardKeys = Object.keys(CARDS);
+    const [offerYear, offerMonth, offerDay] = dateKey().split('-').map(Number);
+    const daySeed = Math.floor(Date.UTC(offerYear, offerMonth - 1, offerDay) / 86400000);
+    const offerKeys = [];
+    for (let i = 0; i < 4; i++) {
+        const key = allCardKeys[(daySeed + i * 4 + 1) % allCardKeys.length];
+        if (!offerKeys.includes(key)) offerKeys.push(key);
+    }
+    offerKeys.forEach(key => {
+        const card = CARDS[key];
+        const owned = playerData.unlocked.includes(card.id);
+        const el = document.createElement('div');
+        el.className = 'bg-slate-800 p-3 rounded-xl border border-white/10 flex flex-col items-center';
+        el.innerHTML = `
+            <div class="text-4xl mb-1">${card.icon}</div>
+            <div class="lilita text-sm text-yellow-300">${card.name}</div>
+            <div class="text-xs text-slate-400 capitalize mb-2">${card.rarity}</div>
+            <div class="text-[10px] text-slate-300 mb-2">${owned ? '+3 upgrade cards' : 'unlock + 3 cards'}</div>
+            <button class="btn-royale px-3 py-1.5 rounded-lg text-xs w-full" onclick="buyShopCard('${card.id}', ${card.price})">
+                💰 ${card.price} Gold
+            </button>
+        `;
+        grid.appendChild(el);
+    });
+}
+
+window.buyShopCard = function(id, price) {
+    const card = Object.values(CARDS).find(c => c.id === id);
+    if (!card) return;
+    if (playerData.gold < price) {
+        showNotification('Not enough Gold!');
+        return;
+    }
+    const alreadyOwned = playerData.unlocked.includes(id);
+    playerData.gold -= price;
+    if (!alreadyOwned) playerData.unlocked.push(id);
+    playerData.cardsCount[id] = (playerData.cardsCount[id] || 0) + 3;
+    saveGameData();
+    renderShop();
+    updateMenuUI();
+    showNotification(alreadyOwned ? `Bought 3 ${card.name} cards.` : `${card.name} unlocked with 3 cards!`);
+}
+
+window.claimDailyChest = function() {
+    if (playerData.lastDailyClaim === dateKey()) {
+        showNotification('Your daily reward is already claimed.');
+        return;
+    }
+    SoundManager.win();
+    const goldBonus = 200;
+    playerData.gold += goldBonus;
+    playerData.lastDailyClaim = dateKey();
+    saveGameData();
+    renderShop();
+    updateMenuUI();
+    showNotification(`Daily Reward: +${goldBonus} Gold!`);
+}
+
+// Stats & Gameplay Logic
+function getScaledStats(card, lvl) {
+    const mult = Math.pow(1.1, (lvl - 1));
+    return {
+        hp: Math.round((card.hp || 100) * mult),
+        dmg: Math.round((card.dmg || 50) * mult)
+    };
+}
+
+function updateGame(dt) {
+    if (gameState !== 'game') return;
+    animationClock += dt;
+    gameTime -= dt;
+    if (gameTime <= 0) {
+        const result = getMatchResult();
+        if (!isSuddenDeath && result === null) {
+            isSuddenDeath = true;
+            isOvertime = true;
+            gameTime = 60;
+            showNotification('OVERTIME! NEXT TOWER WINS!');
+            updateGameUI();
         } else {
-            title.innerText = "DEFEAT";
-            title.style.color = "#e74c3c";
-            reason.innerText = "Your King has fallen!";
-            playerData.gold += 10;
-            playerData.trophies = Math.max(0, playerData.trophies - 10);
-            reward.innerText = "+10 Gold | -10 Trophies";
+            endGameCheck(true, result);
+            return;
         }
     }
 
+    if (gameTime <= 30 && !isOvertime) {
+        isOvertime = true;
+        showNotification('2X ELIXIR!');
+    }
+
+    const baseRate = isOvertime ? 0.7 : 0.35;
+    const playerRate = matchMode === 'practice' ? 0.95 : baseRate;
+    const enemyRate = matchMode === 'practice' ? 0.42 : baseRate;
+    player.elixir = Math.min(10, player.elixir + playerRate * dt);
+    enemy.elixir = Math.min(10, enemy.elixir + enemyRate * dt);
+
+    // The opponent plans around pushes and elixir instead of playing a random card.
+    if (!isMultiplayer) runEnemyAI(dt);
+
+    // Update in reverse so removing a dead object never skips the next object.
+    entities.sort((a, b) => a.y - b.y);
+    for (let i = entities.length - 1; i >= 0; i--) {
+        const e = entities[i];
+        e.update(dt);
+        if (!e.dead && e.hp <= 0) e.dead = true;
+        if (e.dead) {
+            entities.splice(i, 1);
+            createParticles(e.x, e.y, e.team === 'player' ? '#38bdf8' : '#ef4444', 12);
+            addCombatEffect(e.x, e.y, e.type === 'tower' ? 'tower-break' : 'death', e.team === 'player' ? '#38bdf8' : '#fb7185');
+            if (e.type === 'tower' && e.team === 'enemy' && e.subType === 'princess') matchStats.towersTaken += 1;
+            if (e.type === 'tower' && e.subType === 'king') {
+                endGameCheck(false, e.team === 'enemy');
+            } else if (e.type === 'tower' && isSuddenDeath) {
+                endGameCheck(false, e.team === 'enemy');
+            }
+            if (gameState !== 'game') return;
+        }
+    }
+
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+        projectiles[i].update(dt);
+        if (projectiles[i].dead) projectiles.splice(i, 1);
+    }
+    for (let i = spellEffects.length - 1; i >= 0; i--) {
+        spellEffects[i].life -= dt;
+        spellEffects[i].age = (spellEffects[i].age || 0) + dt;
+        if (spellEffects[i].life <= 0) spellEffects.splice(i, 1);
+    }
+    for (let i = combatEffects.length - 1; i >= 0; i--) {
+        combatEffects[i].life -= dt;
+        combatEffects[i].age = (combatEffects[i].age || 0) + dt;
+        if (combatEffects[i].life <= 0) combatEffects.splice(i, 1);
+    }
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+        floatTexts[i].y -= 25 * dt;
+        floatTexts[i].life -= dt;
+        if (floatTexts[i].life <= 0) floatTexts.splice(i, 1);
+    }
+    for (let i = activeEmotes.length - 1; i >= 0; i--) {
+        activeEmotes[i].life -= dt;
+        if (activeEmotes[i].life <= 0) activeEmotes.splice(i, 1);
+    }
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const part = particles[i];
+        part.x += part.vx * dt;
+        part.y += part.vy * dt;
+        part.vx *= Math.max(0, 1 - dt * 1.5);
+        part.vy += 95 * dt;
+        part.rotation = (part.rotation || 0) + (part.spin || 0) * dt;
+        part.life -= dt * 1.7;
+        if (part.life <= 0) particles.splice(i, 1);
+    }
+    cameraShake = Math.max(0, cameraShake - dt * 24);
+
+    updateGameUI();
+}
+
+function getMatchResult() {
+    const playerTowers = entities.filter(e => e.type === 'tower' && e.team === 'player');
+    const enemyTowers = entities.filter(e => e.type === 'tower' && e.team === 'enemy');
+    const playerCrowns = 3 - enemyTowers.length;
+    const enemyCrowns = 3 - playerTowers.length;
+    if (playerCrowns !== enemyCrowns) return playerCrowns > enemyCrowns;
+
+    const playerTowerHealth = playerTowers.reduce((sum, tower) => sum + Math.max(0, tower.hp) / tower.maxHp, 0);
+    const enemyTowerHealth = enemyTowers.reduce((sum, tower) => sum + Math.max(0, tower.hp) / tower.maxHp, 0);
+    if (Math.abs(playerTowerHealth - enemyTowerHealth) < 0.015) return null;
+    return enemyTowerHealth < playerTowerHealth;
+}
+
+function shuffleArray(items) {
+    const array = [...items];
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+function createEnemyState() {
+    const arenaIndex = ARENAS.indexOf(currentArena);
+    const allowedRarities = arenaIndex >= 3 ? ['common', 'rare', 'epic', 'legendary']
+        : arenaIndex >= 1 ? ['common', 'rare', 'epic'] : ['common', 'rare'];
+    const pool = Object.values(CARDS).filter(c => allowedRarities.includes(c.rarity));
+    let units = shuffleArray(pool.filter(c => c.type !== 'spell'));
+    let spells = shuffleArray(pool.filter(c => c.type === 'spell'));
+    let deck = [...units.slice(0, 6), ...spells.slice(0, 2)];
+    const combined = shuffleArray(pool);
+    for (const card of combined) {
+        if (deck.length >= 8) break;
+        if (!deck.some(c => c.id === card.id)) deck.push(card);
+    }
+    if (deck.length < 4) deck = shuffleArray(Object.values(CARDS)).slice(0, 8);
+    deck = shuffleArray(deck).map(c => c.id);
+    return {
+        elixir: 5, cycle: 0, deck, hand: deck.slice(0, 4), next: deck[4] || deck[0],
+        cycleIndex: 5, thinkTimer: 0.8 + Math.random() * 0.8, observedCards: []
+    };
+}
+
+function aiSettings() {
+    const level = effectiveAIDifficulty();
+    if (level === 'rookie') return { reaction: 1.5, jitter: 0.9, noise: 2.8, reserve: 4.5, defenseBias: 0.8 };
+    if (level === 'veteran') return { reaction: 0.48, jitter: 0.35, noise: 0.55, reserve: 2.2, defenseBias: 2.1 };
+    return { reaction: 0.85, jitter: 0.55, noise: 1.4, reserve: 3.2, defenseBias: 1.35 };
+}
+
+function findAISpellTarget(card, casterTeam) {
+    const friendly = card.effect === 'rage';
+    const targetTeam = friendly ? casterTeam : (casterTeam === 'player' ? 'enemy' : 'player');
+    const candidates = entities.filter(e => !e.dead && e.hp > 0 && e.team === targetTeam && (e.type === 'unit' || e.type === 'tower'));
+    let best = null;
+    for (const center of candidates) {
+        const inRadius = candidates.filter(e => Math.hypot(e.x - center.x, e.y - center.y) <= (card.radius || 80));
+        const units = inRadius.filter(e => e.type === 'unit');
+        const towers = inRadius.filter(e => e.type === 'tower');
+        let score = 0;
+        if (card.effect === 'rage') {
+            score = units.length * 1.2 + units.reduce((n, u) => n + (u.hp / Math.max(1, u.maxHp)) * 0.35, 0);
+        } else if (card.effect === 'freeze') {
+            score = units.length * 1.5 + towers.length * 0.5;
+        } else {
+            score = units.length * (card.effect === 'zap' ? 1.5 : 1.3) + towers.length * 0.4;
+            score += units.filter(u => u.hp <= (card.dmg || 0)).length * 0.8;
+            score += units.reduce((n, u) => n + Math.min(0.4, (u.maxHp - u.hp) / Math.max(1, u.maxHp)), 0);
+        }
+        if (!best || score > best.score) best = { x: center.x, y: center.y, score, targets: inRadius };
+    }
+    return best;
+}
+
+function chooseEnemyPlacement(card, threats) {
+    const leftTower = entities.find(e => e.type === 'tower' && e.team === 'player' && e.subType === 'princess' && e.x < CANVAS_WIDTH / 2);
+    const rightTower = entities.find(e => e.type === 'tower' && e.team === 'player' && e.subType === 'princess' && e.x > CANVAS_WIDTH / 2);
+    const targetTower = !leftTower ? rightTower : !rightTower ? leftTower
+        : (leftTower.hp / leftTower.maxHp <= rightTower.hp / rightTower.maxHp ? leftTower : rightTower);
+    const bestThreat = threats.slice().sort((a, b) => {
+        const threatValue = e => (e.maxHp > 1000 ? 1.8 : 1) + (e.y < 350 ? 1.2 : 0) + (e.trait === 'air' ? 0.3 : 0);
+        return threatValue(b) - threatValue(a);
+    })[0];
+
+    if (bestThreat && card.target !== 'building') {
+        const x = Math.max(42, Math.min(CANVAS_WIDTH - 42, bestThreat.x + (Math.random() - 0.5) * 42));
+        const y = Math.max(270, Math.min(CANVAS_HEIGHT / 2 - 16, bestThreat.y + 26));
+        return { x, y };
+    }
+    const laneX = targetTower ? targetTower.x : (Math.random() < 0.5 ? 110 : CANVAS_WIDTH - 110);
+    return { x: Math.max(42, Math.min(CANVAS_WIDTH - 42, laneX + (Math.random() - 0.5) * 54)), y: 285 + Math.random() * 74 };
+}
+
+function scoreEnemyCard(card, threats, settings) {
+    const affordable = enemy.elixir >= card.cost;
+    if (!affordable) return -Infinity;
+    if (card.type === 'spell') {
+        const target = findAISpellTarget(card, 'enemy');
+        if (!target) return -Infinity;
+        let score = target.score * 1.9 - card.cost * 0.16;
+        if (card.effect === 'rage' && target.score < 2.6) return -Infinity;
+        if (card.effect !== 'rage' && target.score < (card.effect === 'freeze' ? 2.4 : 1.85)) return -Infinity;
+        if (card.effect === 'damage' && target.targets.some(e => e.type === 'tower' && e.hp < card.dmg)) score += 4;
+        return score + Math.random() * settings.noise;
+    }
+
+    const groundThreats = threats.filter(t => t.trait !== 'air');
+    const airThreats = threats.filter(t => t.trait === 'air');
+    const eligible = card.target === 'all' ? threats : card.target === 'ground' ? groundThreats : [];
+    let score = 1.6 + Math.min(2.2, (card.hp || 0) / 1600) + Math.min(1.2, (card.dmg || 0) / 650);
+    if (threats.length) {
+        score += settings.defenseBias;
+        if (card.target === 'building') score -= 2.6;
+        if (card.splash && eligible.length >= 2) score += 2.1 + Math.min(1.8, eligible.length * 0.25);
+        if (card.trait === 'air' && groundThreats.length > 0) score += 0.4;
+        if (card.target === 'all' && airThreats.length) score += 2.3;
+        if (card.target === 'ground' && airThreats.length && !groundThreats.length) score -= 5;
+        if (groundThreats.some(t => t.maxHp > 950) && card.dmg >= 250) score += 2.2;
+        if (groundThreats.length >= 3 && card.count >= 4) score += 2.4;
+        if (threats.some(t => t.y < 340)) score += 0.8;
+    } else {
+        score += card.target === 'building' ? 2.7 : 0.5;
+        if (card.charge || card.speed > 1.5) score += 1.1;
+        if (card.hp > 1800) score += 0.9;
+    }
+    const recent = enemy.observedCards.slice(-3);
+    if (recent.includes('giant') || recent.includes('pekka')) {
+        if (card.dmg >= 250 || card.count >= 4 || card.splash) score += 0.9;
+    }
+    if (recent.includes('archer') || recent.includes('minions')) {
+        if (card.splash || card.target === 'all') score += 0.8;
+    }
+    score -= card.cost * (enemy.elixir < 4 ? 0.3 : 0.08);
+    return score + Math.random() * settings.noise;
+}
+
+function runEnemyAI(dt) {
+    enemy.thinkTimer -= dt;
+    if (enemy.thinkTimer > 0 || !enemy.hand.length) return;
+    const settings = aiSettings();
+    const threats = entities.filter(e => e.type === 'unit' && e.team === 'player' && !e.dead && e.hp > 0 && e.y < CANVAS_HEIGHT / 2 + 95);
+    const urgent = threats.some(t => t.y < 335 || t.maxHp > 1800);
+    if (enemy.elixir < 1) {
+        enemy.thinkTimer = 0.4;
+        return;
+    }
+    if (!urgent && enemy.elixir < settings.reserve) {
+        enemy.thinkTimer = 0.25 + Math.random() * 0.2;
+        return;
+    }
+
+    const choices = enemy.hand.map((id, index) => {
+        const card = CARDS[id.toUpperCase()];
+        return card ? { card, index, score: scoreEnemyCard(card, threats, settings) } : null;
+    }).filter(Boolean).sort((a, b) => b.score - a.score);
+    if (!choices.length || !Number.isFinite(choices[0].score) || choices[0].score < 0.25) {
+        enemy.thinkTimer = 0.35 + Math.random() * 0.35;
+        return;
+    }
+
+    const bestScore = choices[0].score;
+    const shortlist = choices.filter(c => c.score >= bestScore - (effectiveAIDifficulty() === 'veteran' ? 0.75 : 1.35)).slice(0, 3);
+    const pick = shortlist[Math.floor(Math.random() * shortlist.length)];
+    const card = pick.card;
+    let placement;
+    if (card.type === 'spell') {
+        const target = findAISpellTarget(card, 'enemy');
+        if (!target) {
+            enemy.thinkTimer = 0.3;
+            return;
+        }
+        placement = { x: target.x, y: target.y };
+    } else {
+        placement = chooseEnemyPlacement(card, threats);
+    }
+    spawnCard(card.id, placement.x, placement.y, 'enemy');
+    enemy.elixir -= card.cost;
+    enemy.hand[pick.index] = enemy.next;
+    enemy.next = enemy.deck[enemy.cycleIndex % enemy.deck.length] || enemy.deck[0];
+    enemy.cycleIndex = (enemy.cycleIndex + 1) % enemy.deck.length;
+    enemy.cycle = 0;
+    enemy.thinkTimer = settings.reaction + Math.random() * settings.jitter;
+}
+
+function addCombatEffect(x, y, kind, color = '#ffffff', angle = 0) {
+    const life = kind === 'tower-break' ? 0.72 : kind === 'death' ? 0.48 : kind === 'spawn' ? 0.38 : 0.22;
+    combatEffects.push({ x, y, kind, color, angle, life, maxLife: life, age: 0 });
+}
+
+function spawnCard(cardKey, x, y, team) {
+    const data = CARDS[cardKey.toUpperCase()];
+    if (!data) return;
+    SoundManager.spawn();
+    addCombatEffect(x, y, 'spawn', team === 'player' ? '#7dd3fc' : '#fca5a5');
+    createParticles(x, y, team === 'player' ? '#7dd3fc' : '#fca5a5', 5);
+    const lvl = team === 'player' ? (playerData.levels[data.id] || 1) : 1;
+    const stats = getScaledStats(data, lvl);
+
+    if (team === 'player') {
+        matchStats.cardsPlayed += 1;
+        if (data.type === 'spell') matchStats.spellsCast += 1;
+        else matchStats.unitsDeployed += data.count || 1;
+    }
+
+    if (data.type === 'spell') {
+        SoundManager.spell();
+        const visualLife = data.effect === 'rage' ? 0.9 : Math.min(data.duration || 0.65, 1.15);
+        spellEffects.push({ x, y, radius: data.radius, type: data.effect, life: visualLife, maxLife: visualLife, age: 0 });
+
+        if (data.effect === 'damage' || data.effect === 'zap') {
+            if (data.effect === 'damage') cameraShake = Math.max(cameraShake, 7);
+            else cameraShake = Math.max(cameraShake, 3);
+            entities.forEach(e => {
+                if (e.team !== team && !e.dead && Math.hypot(e.x - x, e.y - y) <= data.radius) {
+                    e.hp -= stats.dmg;
+                    e.hitFlash = 0.18;
+                    addFloatText(e.x, e.y, `-${stats.dmg}`, data.effect === 'zap' ? '#a5f3fc' : '#facc15');
+                    addCombatEffect(e.x, e.y, 'hit', data.effect === 'zap' ? '#a5f3fc' : '#fb923c');
+                    createParticles(e.x, e.y, data.effect === 'zap' ? '#a5f3fc' : '#fb923c', data.effect === 'zap' ? 5 : 8);
+                    if (data.effect === 'zap') e.frozenTimer = Math.max(e.frozenTimer || 0, data.duration || 0.6);
+                }
+            });
+        } else if (data.effect === 'freeze') {
+            entities.forEach(e => {
+                if (e.team !== team && Math.hypot(e.x - x, e.y - y) <= data.radius) {
+                    e.frozenTimer = Math.max(e.frozenTimer || 0, data.duration);
+                    addCombatEffect(e.x, e.y, 'hit', '#7dd3fc');
+                    createParticles(e.x, e.y, '#7dd3fc', 6);
+                }
+            });
+        } else if (data.effect === 'rage') {
+            const allies = entities.filter(e => e.team === team && e.type === 'unit' && !e.dead && Math.hypot(e.x - x, e.y - y) <= data.radius);
+            allies.forEach(e => {
+                e.rageTimer = Math.max(e.rageTimer || 0, data.duration || 5);
+                addFloatText(e.x, e.y - 18, 'RAGE!', '#fb7185');
+                createParticles(e.x, e.y, '#fb7185', 4);
+            });
+        }
+    } else {
+        const count = data.count || 1;
+        for (let i = 0; i < count; i++) {
+            let ox = count > 1 ? (i - (count - 1) / 2) * 18 : 0;
+            let oy = count > 1 ? (Math.random() - 0.5) * 14 : 0;
+            entities.push(new Unit(x + ox, y + oy, team, data, stats));
+        }
+    }
+}
+
+// Entities Classes
+class Entity {
+    constructor(x, y, team) {
+        this.x = x; this.y = y; this.team = team;
+        this.hp = 100; this.maxHp = 100; this.dead = false;
+        this.radius = 16; this.trait = 'ground';
+        this.frozenTimer = 0;
+        this.hitFlash = 0;
+        this.rageTimer = 0;
+        this.recoil = 0;
+    }
+    dist(e) { return Math.hypot(this.x - e.x, this.y - e.y); }
+}
+
+class Tower extends Entity {
+    constructor(x, y, team, sub) {
+        super(x, y, team);
+        this.type = 'tower';
+        this.subType = sub;
+        this.hp = sub === 'king' ? 4400 : 2800;
+        this.maxHp = this.hp;
+        this.range = 190;
+        this.dmg = sub === 'king' ? 125 : 100;
+        this.timer = 0;
+        this.radius = 34;
+        this.trait = 'building';
+        this.activated = sub === 'princess';
+    }
+
+    update(dt) {
+        if (this.hp <= 0) this.dead = true;
+        this.hitFlash = Math.max(0, this.hitFlash - dt);
+        this.recoil = Math.max(0, this.recoil - dt * 2.8);
+        if (this.frozenTimer > 0) { this.frozenTimer -= dt; return; }
+
+        this.timer -= dt;
+        if (this.subType === 'king' && !this.activated) {
+            const princessTowers = entities.filter(e => e.type === 'tower' && e.team === this.team && e.subType === 'princess');
+            if (princessTowers.length < 2 || this.hp < this.maxHp) this.activated = true;
+        }
+
+        if ((this.activated || this.subType === 'princess') && this.timer <= 0) {
+            const target = getTarget(this, 'all');
+            if (target) {
+                projectiles.push(new Projectile(this.x, this.y - 15, target, this.dmg, this.team, false, this));
+                this.recoil = 0.22;
+                SoundManager.attack();
+                this.timer = 0.8;
+            }
+        }
+    }
+}
+
+class Unit extends Entity {
+    constructor(x, y, team, data, stats) {
+        super(x, y, team);
+        this.type = 'unit';
+        this.icon = data.icon;
+        this.hp = stats.hp;
+        this.maxHp = stats.hp;
+        this.dmg = stats.dmg;
+        this.baseSpeed = data.speed * 42;
+        this.speed = this.baseSpeed;
+        this.range = data.range;
+        this.targetPref = data.target;
+        this.trait = data.trait;
+        this.splash = data.splash || false;
+        this.charge = data.charge || false;
+        this.color = data.color || '#ffffff';
+        this.chargeTimer = 0;
+        this.atkTimer = 0;
+        this.animOffset = Math.random() * 10;
+        this.attackAnim = 0;
+        this.spawnAge = 0;
+        this.facingAngle = team === 'player' ? -Math.PI / 2 : Math.PI / 2;
+        this.speed = this.baseSpeed;
+    }
+
+    update(dt) {
+        if (this.hp <= 0) this.dead = true;
+        this.hitFlash = Math.max(0, this.hitFlash - dt);
+        this.attackAnim = Math.max(0, this.attackAnim - dt);
+        this.spawnAge = Math.min(1, this.spawnAge + dt * 3.5);
+        this.rageTimer = Math.max(0, this.rageTimer - dt);
+        if (this.frozenTimer > 0) { this.frozenTimer -= dt; return; }
+
+        this.atkTimer -= dt;
+        this.animOffset += dt * (this.atkTimer > 0 ? 4 : 7);
+
+        if (this.charge) {
+            this.chargeTimer += dt;
+            this.speed = (this.chargeTimer > 1.8 ? 115 : this.baseSpeed) * (this.rageTimer > 0 ? 1.28 : 1);
+        } else {
+            this.speed = this.baseSpeed * (this.rageTimer > 0 ? 1.28 : 1);
+        }
+
+        const target = getTarget(this, this.targetPref);
+        if (target && this.dist(target) <= this.range + target.radius) {
+            if (this.atkTimer <= 0) {
+                const chargedHit = this.charge && this.chargeTimer > 1.8;
+                const rageMult = this.rageTimer > 0 ? 1.28 : 1;
+                const dmg = Math.round((chargedHit ? this.dmg * 2 : this.dmg) * rageMult);
+                this.facingAngle = Math.atan2(target.y - this.y, target.x - this.x);
+                this.attackAnim = 0.24;
+                this.chargeTimer = 0;
+                this.speed = this.baseSpeed * (this.rageTimer > 0 ? 1.28 : 1);
+                target.hitFlash = 0.16;
+                SoundManager.attack();
+
+                if (this.range > 55) {
+                    projectiles.push(new Projectile(this.x, this.y - 10, target, dmg, this.team, this.splash, this));
+                } else {
+                    addCombatEffect(target.x, target.y, 'hit', chargedHit ? '#fde047' : '#f8fafc', this.facingAngle);
+                    createParticles(target.x, target.y, this.color, this.splash ? 8 : 4);
+                    if (this.splash) {
+                        entities.forEach(e => {
+                            if (e.team !== this.team && this.dist(e) < 50) {
+                                e.hp -= dmg;
+                                e.hitFlash = 0.15;
+                                addFloatText(e.x, e.y, `-${dmg}`, '#ef4444');
+                            }
+                        });
+                    } else {
+                        target.hp -= dmg;
+                        addFloatText(target.x, target.y, `-${dmg}`, '#ffffff');
+                        SoundManager.hit();
+                    }
+                }
+                this.atkTimer = this.rageTimer > 0 ? 0.8 : 1.1;
+            }
+        } else {
+            const goal = getGoal(this);
+            if (goal) {
+                const ang = Math.atan2(goal.y - this.y, goal.x - this.x);
+                this.facingAngle = ang;
+                let px = 0, py = 0;
+                if (this.trait === 'ground') {
+                    entities.forEach(e => {
+                        if (e !== this && e.trait === 'ground' && !e.dead && this.dist(e) < 22) {
+                            let a = Math.atan2(this.y - e.y, this.x - e.x);
+                            px += Math.cos(a); py += Math.sin(a);
+                        }
+                    });
+                }
+                this.x += (Math.cos(ang) * this.speed + px * 22) * dt;
+                this.y += (Math.sin(ang) * this.speed + py * 22) * dt;
+            }
+        }
+    }
+}
+
+class Projectile {
+    constructor(x, y, target, dmg, team, splash, source = null) {
+        this.x = x; this.y = y; this.target = target;
+        this.dmg = dmg; this.team = team; this.splash = splash; this.source = source;
+        this.dead = false; this.speed = dmg >= 450 ? 350 : 430;
+        this.trail = []; this.age = 0;
+        this.color = team === 'player' ? '#7dd3fc' : '#fca5a5';
+    }
+
+    update(dt) {
+        if (!this.target || this.target.dead || this.target.hp <= 0) { this.dead = true; return; }
+        this.age += dt;
+        this.trail.push({ x: this.x, y: this.y });
+        if (this.trail.length > 7) this.trail.shift();
+        const ang = Math.atan2(this.target.y - this.y, this.target.x - this.x);
+        this.x += Math.cos(ang) * this.speed * dt;
+        this.y += Math.sin(ang) * this.speed * dt;
+
+        if (Math.hypot(this.x - this.target.x, this.y - this.target.y) < 14) {
+            this.dead = true;
+            SoundManager.hit();
+            addCombatEffect(this.x, this.y, 'hit', this.color, ang);
+            createParticles(this.x, this.y, this.color, this.splash ? 9 : 4);
+            if (this.splash) {
+                entities.forEach(e => {
+                    if (e.team !== this.team && Math.hypot(e.x - this.x, e.y - this.y) < 60) {
+                        e.hp -= this.dmg;
+                        e.hitFlash = 0.15;
+                        addFloatText(e.x, e.y, `-${this.dmg}`, '#ef4444');
+                    }
+                });
+            } else {
+                this.target.hp -= this.dmg;
+                this.target.hitFlash = 0.16;
+                addFloatText(this.target.x, this.target.y, `-${this.dmg}`, '#facc15');
+            }
+        }
+    }
+}
+
+function getTarget(actor, pref) {
+    let best = null, dist = Infinity;
+    const targetPref = actor.targetPref || pref || 'all';
+    entities.forEach(e => {
+        if (e.dead || e.hp <= 0 || e.team === actor.team) return;
+        if (targetPref === 'building' && e.type !== 'tower') return;
+        if (targetPref === 'ground' && e.trait === 'air') return;
+
+        let d = actor.dist(e);
+        if (d < actor.range + e.radius && d < dist) {
+            dist = d; best = e;
+        }
+    });
+    if (!best && actor.type === 'unit') {
+        entities.forEach(e => {
+            if (e.team !== actor.team && e.type === 'tower') {
+                let d = actor.dist(e);
+                if (d < dist) { dist = d; best = e; }
+            }
+        });
+    }
+    return best;
+}
+
+function getGoal(unit) {
+    const riverY = CANVAS_HEIGHT / 2;
+    const crossed = (unit.team === 'player' && unit.y < riverY) || (unit.team === 'enemy' && unit.y > riverY);
+    if (crossed) {
+        let best = null, dist = Infinity;
+        entities.forEach(e => {
+            if (e.team !== unit.team && e.type === 'tower') {
+                let d = unit.dist(e);
+                if (d < dist) { dist = d; best = e; }
+            }
+        });
+        return best;
+    }
+    const isLeft = unit.x < CANVAS_WIDTH / 2;
+    return { x: isLeft ? 110 : CANVAS_WIDTH - 110, y: riverY + (unit.team === 'player' ? -25 : 25) };
+}
+
+function createParticles(x, y, color, count = 8) {
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 35 + Math.random() * 125;
+        particles.push({
+            x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 18,
+            life: 0.55 + Math.random() * 0.55, maxLife: 1.1, color,
+            size: 2 + Math.random() * 4, rotation: Math.random() * Math.PI,
+            spin: (Math.random() - 0.5) * 8, shape: Math.random() > 0.72 ? 'circle' : 'square'
+        });
+    }
+}
+
+function addFloatText(x, y, text, color) {
+    floatTexts.push({ x, y, text, color, life: 0.8 });
+}
+
+// Rendering Logic
+function drawGame() {
+    ctx.fillStyle = currentArena.border;
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+    ctx.fillStyle = currentArena.color;
+    ctx.fillRect(16, 16, CANVAS_WIDTH - 32, CANVAS_HEIGHT - 32);
+
+    // Quiet field striping and worn lane marks add texture without clutter.
+    ctx.save();
+    ctx.globalAlpha = 0.075;
+    ctx.fillStyle = '#e2e8f0';
+    for (let row = 38; row < CANVAS_HEIGHT - 24; row += 52) ctx.fillRect(20, row, CANVAS_WIDTH - 40, 2);
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 9]);
+    ctx.beginPath(); ctx.moveTo(240, 22); ctx.lineTo(240, 810); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // River
+    ctx.fillStyle = currentArena.river;
+    ctx.fillRect(16, CANVAS_HEIGHT / 2 - 24, CANVAS_WIDTH - 32, 48);
+    ctx.save();
+    ctx.globalAlpha = 0.25;
+    ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 2;
+    for (let i = 0; i < 7; i++) {
+        const y = CANVAS_HEIGHT / 2 - 20 + i * 7;
+        const offset = (animationClock * (25 + i * 3) + i * 61) % (CANVAS_WIDTH - 60);
+        ctx.beginPath(); ctx.moveTo(28 + offset, y); ctx.lineTo(Math.min(CANVAS_WIDTH - 22, 55 + offset), y); ctx.stroke();
+    }
+    ctx.restore();
+
+    // Bridges
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(75, CANVAS_HEIGHT / 2 - 30, 55, 60);
+    ctx.fillRect(CANVAS_WIDTH - 130, CANVAS_HEIGHT / 2 - 30, 55, 60);
+
+    ctx.fillStyle = '#451a0a';
+    for (let bY = CANVAS_HEIGHT / 2 - 26; bY < CANVAS_HEIGHT / 2 + 26; bY += 12) {
+        ctx.fillRect(75, bY, 55, 3);
+        ctx.fillRect(CANVAS_WIDTH - 130, bY, 55, 3);
+    }
+
+    ctx.save();
+    if (cameraShake > 0) {
+        ctx.translate((Math.random() - 0.5) * cameraShake, (Math.random() - 0.5) * cameraShake);
+    }
+
+    // Spells FX: quick rings, soft pulses and a different colour for each spell.
+    spellEffects.forEach(s => {
+        const progress = 1 - Math.max(0, s.life / Math.max(0.01, s.maxLife));
+        const fade = Math.max(0, Math.min(1, s.life / Math.max(0.01, s.maxLife)));
+        const color = s.type === 'freeze' ? '#7dd3fc' : s.type === 'rage' ? '#fb7185' : s.type === 'zap' ? '#c4b5fd' : '#fb923c';
+        const radius = s.radius * (0.65 + progress * 0.35);
+        ctx.save();
+        ctx.globalAlpha = fade * 0.42;
+        ctx.beginPath(); ctx.arc(s.x, s.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = color; ctx.fill();
+        ctx.globalAlpha = fade * 0.9;
+        ctx.strokeStyle = color; ctx.lineWidth = s.type === 'zap' ? 4 : 2.5;
+        ctx.setLineDash(s.type === 'freeze' ? [6, 5] : []);
+        ctx.beginPath(); ctx.arc(s.x, s.y, radius * (0.7 + Math.sin((s.age || 0) * 12) * 0.035), 0, Math.PI * 2); ctx.stroke();
+        if (s.type === 'zap') {
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+            for (let i = 0; i < 5; i++) {
+                const a = (i / 5) * Math.PI * 2 + (s.age || 0) * 3;
+                ctx.beginPath(); ctx.moveTo(s.x + Math.cos(a) * radius * .18, s.y + Math.sin(a) * radius * .18);
+                ctx.lineTo(s.x + Math.cos(a + .24) * radius * .56, s.y + Math.sin(a + .24) * radius * .56);
+                ctx.lineTo(s.x + Math.cos(a - .08) * radius * .82, s.y + Math.sin(a - .08) * radius * .82); ctx.stroke();
+            }
+        }
+        ctx.restore();
+    });
+
+    combatEffects.forEach(effect => {
+        const progress = 1 - Math.max(0, effect.life / effect.maxLife);
+        const alpha = Math.max(0, 1 - progress);
+        ctx.save(); ctx.globalAlpha = alpha;
+        if (effect.kind === 'slash') {
+            ctx.translate(effect.x, effect.y); ctx.rotate(effect.angle || 0);
+            ctx.strokeStyle = effect.color; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(0, 0, 18 + progress * 12, -0.85, 0.85); ctx.stroke();
+        } else {
+            const maxR = effect.kind === 'tower-break' ? 48 : effect.kind === 'spawn' ? 25 : 18;
+            ctx.strokeStyle = effect.color; ctx.lineWidth = effect.kind === 'tower-break' ? 3 : 2;
+            ctx.beginPath(); ctx.arc(effect.x, effect.y, 5 + maxR * progress, 0, Math.PI * 2); ctx.stroke();
+            if (effect.kind === 'tower-break') {
+                ctx.fillStyle = effect.color;
+                for (let i = 0; i < 8; i++) {
+                    const a = i * Math.PI / 4 + progress;
+                    const r = 14 + progress * 30;
+                    ctx.fillRect(effect.x + Math.cos(a) * r - 2, effect.y + Math.sin(a) * r - 2, 4, 4);
+                }
+            }
+        }
+        ctx.restore();
+    });
+
+    // Shadows
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    entities.forEach(e => {
+        if (e.trait === 'air') {
+            ctx.beginPath(); ctx.ellipse(e.x, e.y + 26, 14, 7, 0, 0, 6.28); ctx.fill();
+        } else {
+            ctx.beginPath(); ctx.ellipse(e.x, e.y + 4, 16, 8, 0, 0, 6.28); ctx.fill();
+        }
+    });
+
+    // Entities
+    entities.forEach(e => {
+        if (e.type === 'tower') drawTower(e);
+        else drawUnit(e);
+    });
+
+    // Projectiles with a short fading trail.
+    projectiles.forEach(p => {
+        if (p.trail && p.trail.length > 1) {
+            ctx.beginPath(); ctx.moveTo(p.trail[0].x, p.trail[0].y);
+            p.trail.slice(1).forEach(point => ctx.lineTo(point.x, point.y));
+            ctx.lineTo(p.x, p.y); ctx.strokeStyle = p.color; ctx.globalAlpha = 0.48; ctx.lineWidth = 3; ctx.stroke(); ctx.globalAlpha = 1;
+        }
+        ctx.save(); ctx.shadowColor = p.color; ctx.shadowBlur = p.dmg >= 450 ? 12 : 6;
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.dmg >= 450 ? 7 : 4.5, 0, 6.28); ctx.fill();
+        ctx.shadowBlur = 0; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
+    });
+
+    // Particles: tiny squares and sparks with real delta-time movement.
+    particles.forEach(p => {
+        if (p.life > 0) {
+            ctx.save();
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = Math.max(0, Math.min(1, p.life / (p.maxLife || 1)));
+            ctx.translate(p.x, p.y); ctx.rotate(p.rotation || 0);
+            if (p.shape === 'circle') { ctx.beginPath(); ctx.arc(0, 0, (p.size || 4) / 2, 0, Math.PI * 2); ctx.fill(); }
+            else ctx.fillRect(-(p.size || 4) / 2, -(p.size || 4) / 2, p.size || 4, p.size || 4);
+            ctx.restore();
+        }
+    });
+
+    // Damage numbers ease upward and fade instead of suddenly disappearing.
+    floatTexts.forEach(f => {
+        const alpha = Math.max(0, Math.min(1, f.life / .8));
+        ctx.save(); ctx.globalAlpha = alpha;
+        ctx.font = `900 ${Math.round(12 + alpha * 3)}px Roboto`;
+        ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15,23,42,.8)';
+        ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+        ctx.restore();
+    });
+
+    // Emotes get a little bounce so they feel like reactions, not stickers.
+    activeEmotes.forEach(em => {
+        const alpha = Math.min(1, em.life / .5);
+        const bounce = Math.sin(animationClock * 8 + em.life) * 3;
+        ctx.save(); ctx.globalAlpha = alpha;
+        ctx.font = '36px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(em.emoji, em.x, em.y + bounce); ctx.restore();
+    });
+
+    ctx.restore();
+}
+
+function drawTower(t) {
+    const sz = t.subType === 'king' ? 60 : 48;
+    const recoil = t.recoil ? (t.team === 'player' ? 1 : -1) * t.recoil * 5 : 0;
+    const x = t.x + recoil;
+    const bob = Math.sin(animationClock * 2 + t.x) * 0.8;
+    ctx.save(); ctx.translate(x, t.y + bob);
+    ctx.fillStyle = t.team === 'player' ? '#075985' : '#991b1b';
+    ctx.fillRect(-sz / 2 - 2, -sz / 2 + 3, sz + 4, sz + 4);
+    ctx.fillStyle = t.hitFlash > 0 ? '#ffffff' : (t.team === 'player' ? '#0284c7' : '#dc2626');
+    ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
+    ctx.fillStyle = t.frozenTimer > 0 ? '#bae6fd' : '#f8fafc';
+    ctx.fillRect(-sz / 2 + 6, -sz / 2 + 7, sz - 12, sz - 13);
+    ctx.fillStyle = t.team === 'player' ? '#075985' : '#991b1b';
+    ctx.fillRect(-sz / 2 + 5, -sz / 2 + 2, sz - 10, 5);
+    ctx.fillRect(-sz / 2 + 5, sz / 2 - 6, sz - 10, 4);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(-sz / 2 + 10, -sz / 2 + 12, 5, 7);
+    ctx.fillRect(sz / 2 - 15, -sz / 2 + 12, 5, 7);
+    ctx.font = t.subType === 'king' ? '27px sans-serif' : '22px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(t.subType === 'king' ? '👑' : '🏰', 0, 1);
+    // A little pennant keeps towers from feeling like static blocks.
+    const flagWave = Math.sin(animationClock * 4 + t.x * .02) * 3;
+    ctx.fillStyle = t.team === 'player' ? '#7dd3fc' : '#fca5a5';
+    ctx.fillRect(-4, -sz / 2 - 17, 2, 18);
+    ctx.beginPath(); ctx.moveTo(-2, -sz / 2 - 16); ctx.lineTo(13 + flagWave, -sz / 2 - 12); ctx.lineTo(-2, -sz / 2 - 6); ctx.closePath(); ctx.fill();
+    if (t.frozenTimer > 0) {
+        ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, sz * .62 + Math.sin(animationClock * 9) * 2, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+
+    const pct = Math.max(0, t.hp / t.maxHp);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(t.x - 25, t.y - sz / 2 - 18, 50, 7);
+    ctx.fillStyle = pct < .3 ? '#f97316' : (t.team === 'player' ? '#38bdf8' : '#ef4444');
+    ctx.fillRect(t.x - 25, t.y - sz / 2 - 18, 50 * pct, 7);
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1; ctx.strokeRect(t.x - 25, t.y - sz / 2 - 18, 50, 7);
+}
+
+function drawUnit(u) {
+    const bob = Math.sin(u.animOffset) * (u.trait === 'air' ? 5 : 2.5);
+    const spawnScale = 0.72 + (u.spawnAge || 1) * 0.28;
+    const lunge = u.attackAnim > 0 ? Math.sin((u.attackAnim / .24) * Math.PI) * 4 : 0;
+    const x = u.x + Math.cos(u.facingAngle || 0) * lunge;
+    const y = u.y + bob + Math.sin(u.facingAngle || 0) * lunge;
+    ctx.save(); ctx.translate(x, y); ctx.scale(spawnScale, spawnScale);
+    if (u.rageTimer > 0) {
+        ctx.strokeStyle = '#fb7185'; ctx.globalAlpha = .55 + Math.sin(animationClock * 12 + u.x) * .2;
+        ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 20 + Math.sin(animationClock * 10) * 2, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = u.team === 'player' ? '#075985' : '#991b1b';
+    ctx.beginPath(); ctx.arc(0, 0, 16, 0, 6.28); ctx.fill();
+    ctx.fillStyle = u.hitFlash > 0 ? '#ffffff' : u.color;
+    ctx.beginPath(); ctx.arc(0, 0, 12, 0, 6.28); ctx.fill();
+    if (u.frozenTimer > 0) {
+        ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 17 + Math.sin(animationClock * 8) * 1.5, 0, 6.28); ctx.stroke();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.4)'; ctx.beginPath(); ctx.arc(0, 0, 13, 0, 6.28); ctx.fill();
+    }
+    ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(u.icon, 0, 0);
+    if (u.attackAnim > 0 && u.range <= 55) {
+        ctx.strokeStyle = u.charge ? '#fde047' : '#f8fafc'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 20, (u.facingAngle || 0) - .6, (u.facingAngle || 0) + .6); ctx.stroke();
+    }
+    ctx.restore();
+
+    if (u.hp < u.maxHp) {
+        const pct = Math.max(0, u.hp / u.maxHp);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(u.x - 15, u.y - 25, 30, 5);
+        ctx.fillStyle = pct < .3 ? '#fb7185' : '#4ade80'; ctx.fillRect(u.x - 15, u.y - 25, 30 * pct, 5);
+        ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = .7; ctx.strokeRect(u.x - 15, u.y - 25, 30, 5);
+    }
+}
+
+// In-Game Hand UI
+function initCardsUI() {
+    const div = document.getElementById('cards-container');
+    div.innerHTML = '';
+    player.hand.forEach((id, i) => {
+        div.appendChild(createCardUIElement(id, i));
+    });
+
+    const nextEl = document.createElement('div');
+    nextEl.className = 'w-12 h-16 bg-slate-800 rounded-lg border-2 border-slate-600 flex flex-col items-center justify-center opacity-75 shadow';
+    const nextCard = CARDS[player.next.toUpperCase()];
+    nextEl.innerHTML = `<div class="text-[8px] lilita text-yellow-400">NEXT</div><div class="text-xl">${nextCard ? nextCard.icon : '❓'}</div>`;
+    div.appendChild(nextEl);
+}
+
+function createCardUIElement(id, idx) {
+    const card = CARDS[id.toUpperCase()];
+    const el = document.createElement('div');
+    el.className = `card-ui ${card.rarity}`;
+    el.title = `${card.name} • ${card.cost} elixir`;
+    el.onclick = () => selectCard(idx);
+    el.innerHTML = `
+        <div class="card-cost">${card.cost}</div>
+        <div class="text-3xl mt-2">${card.icon}</div>
+        <div class="text-[10px] font-bold text-center truncate w-full px-1">${card.name}</div>
+        <div class="text-[8px] font-black opacity-60 uppercase tracking-wide">${card.rarity}</div>
+    `;
+    return el;
+}
+
+function updateGameUI() {
+    const pct = (player.elixir / 10) * 100;
+    document.getElementById('elixir-fill').style.width = pct + '%';
+    document.getElementById('elixir-text').innerText = `${Math.floor(player.elixir)} / 10`;
+
+    const shownTime = Math.max(0, gameTime);
+    const mins = Math.floor(shownTime / 60);
+    const secs = Math.floor(shownTime % 60);
+    document.getElementById('timer').innerText = `${mins}:${secs < 10 ? '0' + secs : secs}`;
+
+    const cards = document.getElementById('cards-container').children;
+    for (let i = 0; i < player.hand.length; i++) {
+        if (!cards[i] || cards[i].classList.contains('next-card-slot')) continue;
+        const cost = CARDS[player.hand[i].toUpperCase()].cost;
+        if (player.elixir < cost) cards[i].classList.add('disabled');
+        else cards[i].classList.remove('disabled');
+    }
+}
+
+function selectCard(idx) {
+    const id = player.hand[idx];
+    if (!id || !CARDS[id.toUpperCase()]) return;
+    SoundManager.click();
+    const cards = document.getElementById('cards-container').children;
+    if (selectedCardIdx !== -1 && cards[selectedCardIdx]) cards[selectedCardIdx].classList.remove('selected');
+    selectedCardIdx = idx;
+    if (cards[selectedCardIdx]) cards[selectedCardIdx].classList.add('selected');
+    if (player.elixir < CARDS[id.toUpperCase()].cost) showNotification('Waiting for more Elixir...');
+}
+
+function handleCanvasInput(cx, cy) {
+    if (gameState !== 'game') return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (cx - rect.left) * (CANVAS_WIDTH / rect.width);
+    const y = (cy - rect.top) * (CANVAS_HEIGHT / rect.height);
+
+    if (selectedCardIdx !== -1) {
+        const id = player.hand[selectedCardIdx];
+        const data = CARDS[id.toUpperCase()];
+        const isSpell = data.type === 'spell';
+
+        if (!isSpell && y < CANVAS_HEIGHT / 2) {
+            showNotification("Can only deploy on your side!");
+            return;
+        }
+
+        if (player.elixir >= data.cost) {
+            player.elixir -= data.cost;
+            if (!isMultiplayer) {
+                enemy.observedCards.push(id);
+                if (enemy.observedCards.length > 10) enemy.observedCards.shift();
+            }
+            spawnCard(id, x, y, 'player');
+
+            if (isMultiplayer) {
+                sendMultiplayerAction({ type: 'spawn', cardKey: id, x, y });
+            }
+
+            player.hand[selectedCardIdx] = player.next;
+            player.next = player.deck[player.cycleIndex % player.deck.length];
+            player.cycleIndex += 1;
+            selectedCardIdx = -1;
+            initCardsUI();
+        } else {
+            showNotification("Not enough Elixir!");
+        }
+    }
+}
+
+window.toggleEmoteWheel = function() {
+    const wheel = document.getElementById('emote-wheel');
+    wheel.classList.toggle('hidden');
+}
+
+window.sendEmote = function(emoji) {
+    SoundManager.click();
+    toggleEmoteWheel();
+    activeEmotes.push({ emoji, x: CANVAS_WIDTH / 2, y: CANVAS_HEIGHT - 280, life: 2.5, team: 'player' });
+
+    if (isMultiplayer) {
+        sendMultiplayerAction({ type: 'emote', emoji });
+    }
+}
+
+function showNotification(msg) {
+    const uiLayer = document.getElementById('ui-layer');
+    if (gameState === 'game' && uiLayer && !uiLayer.classList.contains('hidden')) {
+        const banner = document.getElementById('notification-banner');
+        banner.innerText = msg;
+        banner.style.opacity = 1;
+        clearTimeout(notificationTimer);
+        notificationTimer = setTimeout(() => { banner.style.opacity = 0; }, 1600);
+        return;
+    }
+    let toast = document.getElementById('global-toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'global-toast';
+        toast.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-8px);max-width:min(92vw,440px);padding:10px 18px;border:2px solid #38bdf8;border-radius:14px;background:rgba(15,23,42,.97);color:#fff;font:700 14px Roboto,sans-serif;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:9999;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;';
+        document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.style.opacity = '1';
+    toast.style.transform = 'translateX(-50%) translateY(0)';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(-50%) translateY(-8px)';
+    }, 2200);
+}
+
+function endGameCheck(timeout, win) {
+    if (gameState === 'end' || gameState !== 'game') return;
+    const draw = timeout && win === null;
+    if (win === true) SoundManager.win();
+    else if (!draw) SoundManager.lose();
+
+    gameState = 'end';
+    document.getElementById('ui-layer').classList.add('hidden');
+    document.getElementById('end-screen').classList.remove('hidden');
+
+    const title = document.getElementById('end-title');
+    const reason = document.getElementById('end-reason');
+    const rewards = document.getElementById('rewards-box');
+    const stats = document.getElementById('match-stats');
+    if (stats) stats.innerHTML = `
+        <div><span class="text-slate-500">cards played</span><div class="lilita text-sky-300 text-base">${matchStats.cardsPlayed}</div></div>
+        <div><span class="text-slate-500">units deployed</span><div class="lilita text-sky-300 text-base">${matchStats.unitsDeployed}</div></div>
+        <div><span class="text-slate-500">spells cast</span><div class="lilita text-purple-300 text-base">${matchStats.spellsCast}</div></div>
+        <div><span class="text-slate-500">towers taken</span><div class="lilita text-yellow-300 text-base">${matchStats.towersTaken}</div></div>`;
+
+    if (matchMode === 'practice') {
+        title.innerText = win === true ? 'PRACTICE WIN!' : (draw ? 'PRACTICE DRAW' : 'PRACTICE OVER');
+        title.style.color = win === true ? '#facc15' : '#7dd3fc';
+        reason.innerText = 'Practice match complete. your trophies and rewards were left untouched.';
+        rewards.innerHTML = '<div>🎯 Practice match complete</div><div>🏆 No trophy changes</div><div>💰 No rewards or losses</div>';
+        return;
+    }
+
+    if (win === true) {
+        title.innerText = 'VICTORY!';
+        title.style.color = '#facc15';
+        reason.innerText = timeout ? (isSuddenDeath ? 'You won the sudden-death tiebreaker!' : 'You had the stronger tower advantage!') : 'You destroyed the enemy King Tower!';
+        playerData.gold += 120;
+        playerData.trophies += 35;
+        playerData.crowns += 3;
+        const chestAdded = addChestToSlot('silver');
+        if (matchMode === 'tournament') playerData.tournyWins = Math.min(4, playerData.tournyWins + 1);
+        rewards.innerHTML = `
+            <div>💰 +120 Gold</div>
+            <div>🏆 +35 Trophies</div>
+            <div>👑 +3 Crowns</div>
+            <div>${chestAdded ? '📦 Silver Chest Awarded!' : '📦 Chest slots full'}</div>
+            ${matchMode === 'tournament' ? `<div>🏆 Tournament progress: ${playerData.tournyWins} / 4</div>` : ''}
+        `;
+    } else if (draw) {
+        title.innerText = 'DRAW';
+        title.style.color = '#7dd3fc';
+        reason.innerText = 'Neither side gained a clear tower advantage.';
+        playerData.gold += 60;
+        rewards.innerHTML = '<div>💰 +60 Gold</div><div>🏆 No trophy change</div>';
+    } else {
+        title.innerText = 'DEFEAT';
+        title.style.color = '#ef4444';
+        reason.innerText = timeout ? 'The opponent had the stronger tower advantage.' : 'Your King Tower has fallen!';
+        playerData.gold += 30;
+        playerData.trophies = Math.max(0, playerData.trophies - 15);
+        playerData.crowns += 1;
+        if (matchMode === 'tournament') playerData.tournyWins = 0;
+        rewards.innerHTML = `
+            <div>💰 +30 Gold</div>
+            <div>🏆 -15 Trophies</div>
+            <div>👑 +1 Crown</div>
+            ${matchMode === 'tournament' ? '<div>💥 Tournament progress reset</div>' : ''}
+        `;
+    }
+    saveGameData();
+    updateTournamentUI();
+}
 </script>
+
 </body>
 </html>
